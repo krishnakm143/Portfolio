@@ -1,0 +1,140 @@
+/* Immersive visual layer. Existing section components and portfolio data stay intact. */
+
+.app-shell.dark-mode {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 75% 2%, rgba(0, 183, 218, 0.1), transparent 34rem),
+    radial-gradient(ellipse at 12% 40%, rgba(91, 73, 177, 0.08), transparent 38rem),
+    linear-gradient(180deg, #070c17 0%, #091222 48%, #060a14 100%);
+}
+
+.dark-mode .header {
+  background-color: rgba(7, 13, 25, 0.88) !important;
+  border-bottom: 1px solid rgba(93, 213, 245, 0.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dark-mode .header li a {
+  color: #d9edf7 !important;
+}
+
+.dark-mode .header li a:hover {
+  background-color: rgba(20, 184, 212, 0.14) !important;
+}
+
+.dark-mode .project-card-dark,
+.dark-mode .experience-card-dark,
+.dark-mode .certificate-card,
+.dark-mode .education-card {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 31, 51, 0.92),
+    rgba(8, 15, 28, 0.97)
+  );
+  border: 1px solid rgba(88, 204, 239, 0.16);
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.dark-mode .project-card-dark:hover,
+.dark-mode .experience-card-dark:hover,
+.dark-mode .certificate-card:hover,
+.dark-mode .education-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(52, 211, 238, 0.42);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+}
+
+.dark-mode .card-title,
+.dark-mode .education-text-school,
+.dark-mode .experience-text-role,
+.dark-mode .experience-text-date,
+.dark-mode .skills-heading,
+.dark-mode .education-heading,
+.dark-mode .experience-heading,
+.dark-mode .project-title,
+.dark-mode .achievement-heading,
+.dark-mode .contact-title {
+  color: #effaff !important;
+}
+
+.dark-mode .card-subtitle,
+.dark-mode .education-text-desc,
+.dark-mode .education-text-duration,
+.dark-mode .experience-text-desc {
+  color: #afc3d3 !important;
+}
+
+.dark-mode .education-card-border {
+  border-top-color: rgba(97, 190, 220, 0.18);
+}
+
+.dark-mode .skills-text,
+.dark-mode .skills-text-subtitle,
+.dark-mode .project-subtitle,
+.dark-mode .achievement-subtitle {
+  color: #a9bfd0 !important;
+}
+
+.dark-mode .meter {
+  background: rgba(111, 143, 169, 0.17);
+}
+
+.dark-mode .meter span {
+  background: linear-gradient(90deg, #15bfd5, #8c79ff);
+  box-shadow: 0 0 15px rgba(21, 191, 213, 0.24);
+}
+
+.dark-mode .project-card-footer span.project-tag,
+.dark-mode .certificate-card-footer span.certificate-tag {
+  background: rgba(15, 155, 184, 0.2);
+  border: 1px solid rgba(56, 211, 238, 0.25);
+  color: #a9f1ff;
+}
+
+.dark-mode .project-card-footer span.project-tag:hover,
+.dark-mode .certificate-card-footer span.certificate-tag:hover {
+  background: rgba(15, 155, 184, 0.35);
+}
+
+#skills,
+#experience,
+#workExperience,
+#opensource,
+#projects,
+#achievements,
+#education,
+#contact,
+#resume {
+  scroll-margin-top: 110px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark-mode .project-card-dark,
+  .dark-mode .experience-card-dark,
+  .dark-mode .certificate-card,
+  .dark-mode .education-card {
+    transition: none;
+  }
+
+  .dark-mode .project-card-dark:hover,
+  .dark-mode .experience-card-dark:hover,
+  .dark-mode .certificate-card:hover,
+  .dark-mode .education-card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .dark-mode .project-card-dark,
+  .dark-mode .experience-card-dark,
+  .dark-mode .certificate-card,
+  .dark-mode .education-card {
+    border-radius: 14px;
+  }
+}
