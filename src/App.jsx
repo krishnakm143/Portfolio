@@ -2,7 +2,7 @@ import {useRef, useState} from "react";
 import gsap from "gsap";
 import {ScrollTrigger} from "gsap/ScrollTrigger";
 import {useGSAP} from "@gsap/react";
-import {certifications, education, jobs, person, projects, repos, skills} from "./content";
+import {certifications, education, jobs, liveSites, person, projects, repos, skills} from "./content";
 import {useField} from "./useField";
 import ProjectSheet from "./sections/ProjectSheet";
 import ShieldDemo from "./sections/ShieldDemo";
@@ -80,7 +80,8 @@ function Project({project, onOpen}) {
 }
 
 function Repos() {
-  const areas = [...new Set(repos.map(r => r.area))];
+  const groups = [...new Set(repos.map(r => r.area))].map(area => [area, repos.filter(r => r.area === area)]);
+  groups.push(["Live websites", liveSites]);
   return (
     <section className="sheet" id="code" data-cover>
       <h2 className="stretch">More code to read</h2>
@@ -88,12 +89,12 @@ function Repos() {
         {repos.length} more projects on GitHub, each with its own tests. Most run offline on synthetic data, so you can clone one and
         check it without an API key.
       </p>
-      {areas.map(area => (
+      {groups.map(([area, items]) => (
         <div className="repo-area" key={area}>
           <h3>{area}</h3>
           <ul>
-            {repos.filter(r => r.area === area).map(r => (
-              <li key={r.slug}>
+            {items.map(r => (
+              <li key={r.url}>
                 <a href={r.url} target="_blank" rel="noreferrer">
                   <span className="repo-name">{r.name}</span>
                   <span>{r.text}</span>

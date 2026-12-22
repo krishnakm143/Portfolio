@@ -180,6 +180,11 @@ export const repos = [
   {name: "PR Sentinel", slug: "pr-sentinel", area: "LLM quality", text: "Pull-request reviewer that pairs static analysis with an LLM and comments on the exact line."}
 ].map(r => ({...r, url: repo(r.slug)}));
 
+export const liveSites = [
+  {name: "GenAlpha Labs", url: "https://genalphalabs.in", text: "Company site for a robotics lab supplier, in plain HTML, CSS and JavaScript."},
+  {name: "B-TRONIKS", url: "https://btroniks.com", text: "Company site for a mechatronics and IoT firm, in plain HTML, CSS and JavaScript."}
+];
+
 export const skills = [
   ["Agents and LLMs", "LangGraph, LangChain, LlamaIndex, multi-agent orchestration, tool calling, MCP, RAG, prompt engineering"],
   ["Machine learning", "Scikit-learn, NumPy, Pandas, embeddings, vector similarity search, classification, feature engineering, model evaluation"],
