@@ -151,12 +151,9 @@ function inside(scene, mats, content) {
     return plane(g, new THREE.MeshBasicMaterial({map: jobTexture(job)}), [0.96, 1.28], [at[0] + 0.02, at[1], at[2]], [0, r]);
   });
   [-1, -6, -11].forEach(z => pendant(g, 100, 2.6, z));
-  const hallLight = new THREE.PointLight("#ffc46b", 10, 11, 1.4);
-  hallLight.position.set(100.4, 2.6, -4);
+  const hallLight = new THREE.PointLight("#ffc46b", 16, 17, 1.25);
+  hallLight.position.set(100.4, 2.7, -6.5);
   g.add(hallLight);
-  const hallLight2 = new THREE.PointLight("#ffc46b", 9, 10, 1.4);
-  hallLight2.position.set(100.4, 2.6, -11);
-  g.add(hallLight2);
   // A bench and a plant on the right.
   box(g, mats.timber, [0.45, 0.42, 1.6], [101.2, 0.45, -7.4]);
   box(g, mats.trim, [0.4, 0.4, 0.4], [101.2, 0.2, -2.6]);
@@ -189,12 +186,9 @@ function inside(scene, mats, content) {
   deskLamp.position.set(99.2, 1.25, -20.1);
   g.add(deskLamp);
   [[97, -17], [103, -17], [100, -21.5]].forEach(([x, z]) => pendant(g, x, 3.05, z));
-  const labLight = new THREE.PointLight("#ffc46b", 14, 13, 1.4);
-  labLight.position.set(100, 3, -17.5);
+  const labLight = new THREE.PointLight("#ffc89a", 18, 16, 1.25);
+  labLight.position.set(100, 3.1, -19);
   g.add(labLight);
-  const labLight2 = new THREE.PointLight("#b9c2ff", 7, 12, 1.4);
-  labLight2.position.set(100, 2.6, -22);
-  g.add(labLight2);
 
   // PromptShield: a hexagonal shield turning slowly over the desk.
   const shield = new THREE.Group();
@@ -288,7 +282,7 @@ function inside(scene, mats, content) {
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dust, 3));
   const motes = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-    map: glowTexture(), color: "#ffd9a0", size: 0.05, transparent: true, opacity: 0.7,
+    map: glowTexture(), color: "#ffd9a0", size: 0.022, transparent: true, opacity: 0.55,
     depthWrite: false, blending: THREE.AdditiveBlending
   }));
   g.add(motes);

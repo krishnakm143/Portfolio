@@ -17,6 +17,7 @@ export class House {
     this.pointer = new THREE.Vector2();
     this.pointerTarget = new THREE.Vector2();
     this.time = 0;
+    this.lastRender = -1;
 
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.renderer = new THREE.WebGLRenderer({canvas, antialias: !small, alpha: true, powerPreference: "high-performance"});
@@ -43,7 +44,7 @@ export class House {
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     this.portrait = w / h < 0.95;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 860 ? 1.5 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 860 ? 1.35 : 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = this.portrait ? 62 : 48;
@@ -115,6 +116,10 @@ export class House {
       this.world.motes.position.set(Math.sin(this.time * 0.13) * 0.25, Math.sin(this.time * 0.21) * 0.18, Math.cos(this.time * 0.11) * 0.3);
     }
 
+    // When nothing is moving but the idle drift, 30 frames a second is plenty and saves battery.
+    const moving = this.stage !== this.target || this.intro < 1 || this.pointer.distanceToSquared(this.pointerTarget) > 1e-5;
+    if (!moving && this.time - this.lastRender < 1 / 30) return;
+    this.lastRender = this.time;
     this.renderer.render(this.scene, this.camera);
   }
 

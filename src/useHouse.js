@@ -4,15 +4,6 @@ import {ScrollTrigger} from "gsap/ScrollTrigger";
 import {measureRanges, stageAt} from "./tour/stages";
 import {jobs, projects} from "./content";
 
-function webgl() {
-  try {
-    const c = document.createElement("canvas");
-    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
 // Runs the house. Elements with data-stop are its stops, in page order; the camera
 // holds a stop while its section fills the screen and walks to the next in between.
 export function useHouse(canvasRef, flashRef) {
@@ -26,7 +17,8 @@ export function useHouse(canvasRef, flashRef) {
       document.documentElement.classList.add("no-house");
       ScrollTrigger.refresh();
     };
-    if (!webgl()) {
+    // Creating a WebGL context just to test for it is slow, so the house simply tries, and falls back if it cannot.
+    if (!("WebGLRenderingContext" in window)) {
       fallBack();
       return undefined;
     }
@@ -49,6 +41,12 @@ export function useHouse(canvasRef, flashRef) {
         }
       });
       houseRef.current = house;
+      // Compile the shaders off the main thread where the browser allows it, so the first frame does not stall.
+      await house.renderer.compileAsync(house.scene, house.camera);
+      if (cancelled) {
+        house.dispose();
+        return;
+      }
 
       let ranges = [];
       const measure = () => {
@@ -118,11 +116,15 @@ export function useHouse(canvasRef, flashRef) {
     }
 
     // Without WebGL the page stays a plain, complete page.
-    start().catch(err => {
+    // Let the text paint and settle first; the house fades in behind it.
+    const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 200));
+    const cancelIdle = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(() => start().catch(err => {
       console.warn("House did not start:", err);
       fallBack();
-    });
+    }), {timeout: 1200});
     return () => {
+      cancelIdle(handle);
       cancelled = true;
       stop();
     };

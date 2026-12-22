@@ -26,7 +26,13 @@ a { color: inherit; text-underline-offset: 0.2em; }
 :focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; border-radius: 3px; }
 
 /* The house: a fixed canvas behind the page, over a night sky. */
-body { background: linear-gradient(180deg, #0f0965 0%, #1a12a0 58%, #2a2fb8 100%) fixed; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #0f0965 0%, #1a12a0 58%, #2a2fb8 100%);
+}
 .house {
   position: fixed;
   inset: 0;
@@ -136,7 +142,6 @@ h2.stretch { font-size: clamp(2.3rem, 5.6vw, 5.4rem); }
   line-height: 0.86;
   white-space: nowrap;
   color: var(--ice);
-  text-shadow: 0 10px 40px rgb(8 4 70 / 0.5);
 }
 .hero-name > span { display: inline-block; margin-right: 0.18em; }
 .hero > .card {
