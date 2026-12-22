@@ -57,8 +57,8 @@ export default function ShieldDemo() {
   const result = scan && text.trim() ? scan(text) : null;
 
   return (
-    <section className="demo" id="demo" data-shape="shield" ref={section}>
-      <div className="demo-text">
+    <section className="demo stop" id="demo" data-stop="shield" data-side="right" ref={section}>
+      <div className="demo-text card">
         <h2 className="stretch"><span>Try to break </span><span>PromptShield</span></h2>
         <p className="lead">
           My open-source guardrail for LLM apps, running in your browser with its real rules and trained classifier.

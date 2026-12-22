@@ -25,7 +25,9 @@ ul, ol { list-style: none; }
 a { color: inherit; text-underline-offset: 0.2em; }
 :focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; border-radius: 3px; }
 
-.field {
+/* The house: a fixed canvas behind the page, over a night sky. */
+body { background: linear-gradient(180deg, #0f0965 0%, #1a12a0 58%, #2a2fb8 100%) fixed; }
+.house {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -33,9 +35,20 @@ a { color: inherit; text-underline-offset: 0.2em; }
   z-index: 0;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 1.2s ease;
 }
-.has-field .field { opacity: 1; }
+.has-house .house { opacity: 1; }
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, #fff6df 0%, #ffd58a 45%, #ffb224 100%);
+}
 main { position: relative; z-index: 1; }
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
 
 /* Type */
 h1, h2, h3 { line-height: 1; font-weight: 800; text-wrap: balance; }
@@ -87,63 +100,99 @@ h2.stretch { font-size: clamp(2.3rem, 5.6vw, 5.4rem); }
 .bar nav a { text-decoration: none; padding: 0.4rem 0; }
 .bar nav a:hover { text-decoration: underline; }
 
-/* Hero */
-.hero {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: var(--bar) var(--gutter) clamp(2rem, 7vh, 5rem);
-}
-.hero h1 {
-  font-size: 11.6vw;
-  font-stretch: 125%;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  margin: auto 0;
-}
-.has-field .hero h1 { opacity: 0; }
-.hero-text { display: grid; gap: 1.1rem; max-width: 37rem; }
-.hero-role { font-size: clamp(1.5rem, 2.5vw, 2.3rem); font-weight: 700; line-height: 1.1; }
-
-/* Ice sheets */
-.sheet {
-  color: var(--deep);
-  background: var(--ice);
-  padding: clamp(5rem, 13vh, 9rem) var(--gutter);
-}
-.sheet :focus-visible, .project-sheet :focus-visible { outline-color: var(--ultramarine); }
-
-.jobs { margin-top: clamp(2.5rem, 7vh, 5rem); }
-.jobs > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 1.2rem 4rem;
-  padding: 2.2rem 0;
-  border-top: 2px solid var(--deep);
-}
-.jobs h3 { font-size: 1.65em; font-stretch: 108%; line-height: 1.1; }
-.job-company { font-weight: 700; margin-top: 0.6rem; }
-.job-dates { color: var(--ink-soft); }
-.jobs ul { display: grid; gap: 0.75rem; max-width: 40em; }
-
-/* Projects */
-.project { min-height: 165svh; padding: 0 var(--gutter); }
-.project-text {
+/* Stops: each section holds the camera at one place while its card is on screen. */
+.stop { position: relative; min-height: 190svh; padding: 0 var(--gutter); }
+.stop-short { min-height: 150svh; }
+.stop > .card {
   position: sticky;
-  top: 0;
-  width: min(100%, 47%);
-  min-height: 100svh;
-  padding: var(--bar) 0 2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.3rem;
+  top: calc(var(--bar) + 4vh);
+  width: min(100%, 31rem);
+  margin-top: 30svh;
+  padding: 1.6rem 1.7rem 1.8rem;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  background: rgb(17 10 115 / 0.84);
+  border-radius: 10px;
+  box-shadow: 0 30px 60px -30px rgb(5 2 50 / 0.9);
 }
-.project h3 { font-size: clamp(2.2rem, 5.2vw, 5.4rem); }
+.stop[data-side="right"] > .card { margin-left: auto; }
+.card-quiet { background: rgb(17 10 115 / 0.6); }
+.card-open { background: transparent; box-shadow: none; padding-left: 0; }
+.card h2.stretch { font-size: clamp(2rem, 4vw, 3.6rem); margin-bottom: 0.4rem; }
+.card h3 { font-size: 1.55em; font-stretch: 112%; line-height: 1.08; }
+.job-company { color: var(--periwinkle); font-weight: 600; }
+.points { display: grid; gap: 0.6rem; padding-left: 1.05em; list-style: disc; }
+.points li::marker { color: var(--marigold); }
+.door-line { font-size: 1.3em; line-height: 1.35; font-weight: 600; }
+
+.hero { min-height: 230svh; padding-top: var(--bar); }
+.hero-name {
+  position: sticky;
+  top: calc(var(--bar) + 2vh);
+  font-size: clamp(3.4rem, 12.4vw, 13rem);
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+  white-space: nowrap;
+  color: var(--ice);
+  text-shadow: 0 10px 40px rgb(8 4 70 / 0.5);
+}
+.hero-name > span { display: inline-block; margin-right: 0.18em; }
+.hero > .card {
+  position: absolute;
+  left: var(--gutter);
+  top: calc(100svh - 1.8rem);
+  translate: 0 -100%;
+  margin: 0;
+  background: rgb(17 10 115 / 0.72);
+}
+.hero-role { font-size: clamp(1.3rem, 2.1vw, 1.9rem); font-weight: 700; line-height: 1.1; }
+.scroll-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(100svh - 3.2rem);
+  translate: -50% 0;
+  font-weight: 600;
+  color: var(--periwinkle);
+}
+.scroll-hint::after {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 1.6rem;
+  margin: 0.4rem auto 0;
+  background: var(--marigold);
+  animation: hint 1.8s ease-in-out infinite;
+  transform-origin: top;
+}
+@keyframes hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
 .project-kind { color: var(--periwinkle); font-weight: 600; }
-.project-summary { font-size: 1.2em; line-height: 1.42; max-width: 27em; }
+.project-title { font-size: clamp(2rem, 3.4vw, 3.3rem) !important; font-stretch: 125% !important; letter-spacing: -0.02em; }
+.project-title > span { display: inline-block; white-space: nowrap; }
+.project-summary { font-size: 1.08em; line-height: 1.45; }
+.button-line { color: var(--deep); background: transparent; border-color: var(--deep); }
+.button-line:hover { color: var(--ice); background: var(--deep); }
+
+/* Without the house the page is a plain, stacked page. */
+html.no-house .stop { min-height: 0; padding-block: 3rem; }
+html.no-house .stop > .card { position: static; margin-top: 0; translate: none; }
+html.no-house .hero { padding-top: calc(var(--bar) + 4rem); }
+html.no-house .hero-name { position: static; white-space: normal; }
+html.no-house .scroll-hint { display: none; }
+
+/* The library: an ice panel over the bookshelves. */
+.library { padding-block: 40svh 30svh; }
+.panel {
+  max-width: 68rem;
+  margin: 0 auto;
+  color: var(--deep);
+  background: rgb(233 241 255 / 0.95);
+  border-radius: 10px;
+  padding: clamp(2.5rem, 6vw, 5rem);
+}
+.panel :focus-visible, .project-sheet :focus-visible { outline-color: var(--ultramarine); }
 
 /* Project sheet */
 .project-sheet {
@@ -181,9 +230,9 @@ h2.stretch { font-size: clamp(2.3rem, 5.6vw, 5.4rem); }
 .sheet-body ul::marker, .sheet-body li::marker { color: var(--ultramarine); }
 
 /* Live demo */
-.demo { min-height: 130svh; padding: calc(var(--bar) + 1.5rem) var(--gutter) 6rem; }
-.demo-text { width: min(100%, 50%); display: grid; gap: 0.8rem; }
-.demo h2 { font-size: clamp(2rem, 3.7vw, 3.9rem); }
+.demo { min-height: 200svh; }
+.stop > .demo-text { width: min(100%, 36rem); top: calc(var(--bar) + 1rem); margin-top: 22svh; }
+.demo h2.stretch { font-size: clamp(1.9rem, 3.1vw, 3.2rem); }
 .demo .lead { font-size: 1.1em; margin-bottom: 0.6rem; }
 .demo label { font-weight: 700; }
 .demo textarea {
@@ -267,42 +316,52 @@ h2.stretch { font-size: clamp(2.3rem, 5.6vw, 5.4rem); }
 .study > div > div { margin-top: 1.5rem; }
 
 /* Contact */
-.contact {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.3rem;
-  padding: calc(var(--bar) + 9vh) var(--gutter) 34vh;
-}
-.contact h2 { font-size: clamp(2.3rem, 7vw, 7.4rem); }
+.contact { min-height: 170svh; }
+.contact > .card { width: min(100%, 44rem); gap: 1.2rem; margin-top: 45svh; top: calc(var(--bar) + 10vh); }
+.contact h2.stretch { font-size: clamp(2.3rem, 6vw, 6rem); text-shadow: 0 10px 40px rgb(8 4 70 / 0.6); }
 .contact-email { font-size: clamp(1.25rem, 3vw, 2.6rem); font-weight: 700; text-decoration-color: var(--marigold); overflow-wrap: anywhere; }
 .copied { min-height: 1.6em; }
 
 @media (max-width: 859px) {
   .bar nav { display: none; }
   .bar { justify-content: space-between; }
-  .jobs > li, .repo-area, .repo-area a, .skills > div, .study { grid-template-columns: minmax(0, 1fr); }
-  .project { min-height: 150svh; }
-  .project-text { width: 100%; justify-content: flex-end; gap: 0.9rem; padding-bottom: 2.2rem; }
-  .project h3 { font-size: clamp(2rem, 9.6vw, 4.2rem); }
+  .repo-area, .repo-area a, .skills > div, .study { grid-template-columns: minmax(0, 1fr); }
+  .stop { padding: 0 0.9rem; }
+  /* On phones the object is in the top half and the card sits at the bottom. */
+  .stop > .card, .stop[data-side="right"] > .card {
+    width: 100%;
+    margin: 0;
+    top: auto;
+    bottom: 0.9rem;
+    position: sticky;
+    padding: 1.2rem 1.25rem 1.35rem;
+  }
+  .stop { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 0.9rem; }
+  .hero { justify-content: space-between; }
+  .hero-name { font-size: 19vw; white-space: normal; line-height: 0.9; }
+  .hero > .card { left: 0.9rem; right: 0.9rem; width: auto; top: calc(100svh - 0.9rem); bottom: auto; position: absolute; }
+  .scroll-hint { display: none; }
+  .card h3 { font-size: 1.35em; }
+  .project-title { font-size: clamp(1.8rem, 8.5vw, 2.6rem) !important; }
+  .points { gap: 0.4rem; font-size: 0.95em; }
+  .stop > .demo-text { margin: 0; position: static; }
+  .contact > .card { margin: 0; }
+  .demo h2.stretch, .contact h2.stretch { font-size: clamp(1.9rem, 9vw, 3.4rem); }
+  .library { padding: 30svh 0.6rem 20svh; }
+  .panel { padding: 2rem 1.25rem; }
   .project-sheet {
     inset: auto 0 0;
     width: 100%;
-    height: 72dvh;
+    height: 78dvh;
     clip-path: inset(calc(100% - var(--reveal)) 0 0 0);
   }
   .sheet-body { align-content: start; padding-top: 1.2rem; }
-  .demo { padding: 46svh 0 0; }
-  .demo-text { width: 100%; padding: 1.5rem var(--gutter) 4rem; background: var(--ultramarine); }
-  .demo h2, .contact h2 { font-size: clamp(1.9rem, 9vw, 4rem); }
-}
-
-@media (max-width: 859px) and (max-aspect-ratio: 95/100) {
-  .hero h1 { font-size: 18vw; white-space: normal; line-height: 0.95; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+/* A card being faded by the scroll stays readable while it holds keyboard focus. */
+.card:focus-within { opacity: 1 !important; transform: none !important; }

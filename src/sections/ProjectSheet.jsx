@@ -38,6 +38,7 @@ export default function ProjectSheet({project, onClose}) {
     <dialog
       ref={dialog}
       className="project-sheet"
+      data-lenis-prevent
       aria-labelledby="sheet-title"
       onCancel={e => {
         e.preventDefault();
@@ -54,7 +55,12 @@ export default function ProjectSheet({project, onClose}) {
         <ul>{project.points.map(p => <li key={p}>{p}</li>)}</ul>
         <h3>Built with</h3>
         <p>{project.stack.join(", ")}</p>
-        {project.code && <p><a href={project.code} target="_blank" rel="noreferrer">Read the code on GitHub</a></p>}
+        {(project.demo || project.code) && (
+          <div className="actions">
+            {project.demo && <a className="button button-dark" href={project.demo} target="_blank" rel="noreferrer">Open the live demo</a>}
+            {project.code && <a className="button button-line" href={project.code} target="_blank" rel="noreferrer">Read the code on GitHub</a>}
+          </div>
+        )}
       </div>
     </dialog>
   );

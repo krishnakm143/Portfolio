@@ -3,9 +3,9 @@ const repo = name => `${GITHUB}/${name}`;
 
 export const person = {
   name: "Udit Mishra",
-  role: "Generative AI Engineer",
+  role: "AI Engineer",
   intro:
-    "I build LLM agents, retrieval systems and voice AI, and I run them in production. Three years in, now an AI Engineer at Reyna Solutions.",
+    "I build LLM agents, retrieval systems and the tooling that keeps them honest in production: tracing, evals, guardrails and drift checks. Over three years in, now at Reyna Solutions.",
   location: "Vadodara, India",
   email: "krshnac818@gmail.com",
   linkedin: "https://www.linkedin.com/in/udit-mishra-89714818a/",
@@ -31,8 +31,7 @@ export const jobs = [
     points: [
       "Architected and deployed multi-agent pipelines with LangGraph and LangChain across 7+ model providers, including OpenAI, Anthropic, Gemini and Mistral.",
       "Delivered RAG pipelines, backend APIs, cloud deployments and production support for clients including Evenuefy and PharmaSuper.",
-      "Shipped containerized FastAPI services covering REST APIs, embeddings and vector storage.",
-      "Built Ai_Gateway, an open-source Python SDK for multi-provider LLM deployments."
+      "Shipped containerized FastAPI services covering REST APIs, embeddings and vector storage."
     ]
   },
   {
@@ -52,11 +51,12 @@ export const jobs = [
   }
 ];
 
-// `lines` sets the line breaks of the large title. `shape` names a particle shape in field/shapes.js.
+// Featured projects, in the order the tour visits them. `lines` sets the title's line breaks,
+// `glyph` names the drawing on the project's screen in house/labels.js.
 export const projects = [
   {
     id: "mori",
-    shape: "glucose",
+    glyph: "glucose",
     lines: ["Mori AI"],
     kind: "Current work at Reyna Solutions",
     work: true,
@@ -70,7 +70,7 @@ export const projects = [
   },
   {
     id: "pharmasuper",
-    shape: "molecule",
+    glyph: "molecule",
     lines: ["PharmaSuper"],
     kind: "Client work at WebbyButter",
     work: true,
@@ -84,7 +84,7 @@ export const projects = [
   },
   {
     id: "evenuefy",
-    shape: "seating",
+    glyph: "seating",
     lines: ["Evenuefy"],
     kind: "Client work at WebbyButter",
     work: true,
@@ -97,86 +97,107 @@ export const projects = [
     stack: ["LLM assistants", "RAG", "Backend APIs", "CI/CD", "Cloud"]
   },
   {
-    id: "graphrag",
-    shape: "graph",
-    lines: ["GraphRAG", "Scholar"],
+    id: "tracelab",
+    glyph: "trace",
+    lines: ["AgentOps", "TraceLab"],
+    kind: "Open source, 2026",
+    summary: "Tracing, cost budgets and trace-driven evals for LangGraph agents, so a runaway loop is caught before the bill is.",
+    points: [
+      "Instruments every model and tool call with OpenTelemetry, using the GenAI semantic conventions.",
+      "Puts token, cost and step budgets around each run, and stops loops that repeat the same tool call.",
+      "Turns recorded traces into regression tests that fail CI when an agent changes behaviour.",
+      "Serves traces over a FastAPI API with Prometheus metrics. The full stack adds a Collector, Jaeger and Grafana."
+    ],
+    stack: ["LangGraph", "OpenTelemetry", "FastAPI", "SQLite", "Prometheus", "Docker Compose"],
+    code: repo("agentops-tracelab"),
+    demo: "https://agentops-tracelab.vercel.app"
+  },
+  {
+    id: "forge",
+    glyph: "json",
+    lines: ["ToolCall", "Forge"],
+    kind: "Open source, 2026",
+    summary: "Fine-tunes a small open model with LoRA to call tools reliably, measures it, and serves many adapters behind one gateway.",
+    points: [
+      "Builds a tool-calling dataset, trains LoRA adapters and scores them on valid JSON, the right function, the right arguments and knowing when not to call a tool.",
+      "Serves one adapter per tenant on a shared base model with vLLM multi-LoRA.",
+      "Its OpenAI-compatible gateway validates every call against the tool's JSON schema and retries with a repair prompt."
+    ],
+    stack: ["PEFT / LoRA", "TRL", "vLLM", "FastAPI", "JSON Schema", "Prometheus"],
+    code: repo("toolcall-forge"),
+    demo: "https://toolcall-forge.vercel.app"
+  },
+  {
+    id: "driftwatch",
+    glyph: "drift",
+    lines: ["DriftWatch"],
+    kind: "Open source, 2026",
+    summary: "A complete MLOps loop for a model in production: monitor drift, retrain, gate the new model, roll it out as a canary, promote or roll back.",
+    points: [
+      "Tracks feature drift with PSI, Kolmogorov-Smirnov and Jensen-Shannon statistics.",
+      "Retrains when drift crosses a policy, and only promotes a model that beats the current one on a bootstrap test.",
+      "Keeps versions in an MLflow registry and sends a share of traffic to the candidate before promotion."
+    ],
+    stack: ["MLflow", "scikit-learn", "FastAPI", "PostgreSQL", "Prometheus", "Grafana"],
+    code: repo("driftwatch-mlops"),
+    demo: "https://driftwatch-mlops.vercel.app"
+  },
+  {
+    id: "askudit",
+    glyph: "chat",
+    lines: ["Ask Udit"],
     kind: "Open source",
-    summary: "Answers questions that span several research papers by walking a knowledge graph, and checks every citation before replying.",
+    summary: "An agent that answers recruiters from my resume, scores my fit against a job description and passes their message on to me.",
     points: [
-      "Extracts a scholarly graph from paper text and resolves duplicate entities, so \"L. Okafor\" and \"Lena Okafor\" become one person.",
-      "Follows typed paths through the graph, then verifies the citations. If they fail, it traverses again.",
-      "On the project's own 25-question benchmark, graph retrieval answers every multi-hop question; vector-only search answers 38% of them."
+      "Answers only from a knowledge base of my work, with a source for each fact, and says so when it has no record.",
+      "Scores a pasted job description against my skills, with honest gaps and a note on years of experience.",
+      "Never negotiates salary or dates, and catches prompt injection before any model call."
     ],
-    stack: ["LangGraph", "FastAPI", "Neo4j export", "d3", "Docker"],
-    code: repo("graphrag-scholar")
+    stack: ["LangGraph", "FastAPI", "Groq / Claude", "SQLite", "Evals"],
+    code: repo("ask-udit")
   },
   {
-    id: "loopmind",
-    shape: "layers",
-    lines: ["LoopMind", "Memory"],
-    kind: "Open source research prototype",
-    summary: "A memory service for AI agents that explains why it returned each memory.",
+    id: "careloop",
+    glyph: "loop",
+    lines: ["CareLoop"],
+    kind: "Open source",
+    summary: "A healthcare agent platform where a clinician approves anything clinical before a patient sees it. All patients are synthetic.",
     points: [
-      "Redacts personal data and screens for prompt injection before anything is stored.",
-      "Stores records in Postgres, embeddings in Qdrant and entities in Neo4j.",
-      "Answers hybrid queries that weigh vector similarity, graph links, recency and trust, with an explanation for each result."
+      "A supervisor routes to five domain agents: medication safety, evidence, trial scouting, care coordination and more.",
+      "Every clinical sentence carries a citation, and an output guard blocks numbers that are not in the cited source.",
+      "Per-patient memory, resumable approvals and a hash-chained audit log, on Postgres with pgvector and MCP."
     ],
-    stack: ["FastAPI", "PostgreSQL", "Qdrant", "Neo4j", "Redis", "Docker Compose"],
-    code: repo("Loop_MInd-Memory")
+    stack: ["LangGraph", "PostgreSQL", "pgvector", "MCP", "FHIR"],
+    code: repo("careloop")
   },
   {
-    id: "voice",
-    shape: "wave",
-    lines: ["Voice", "Assistant"],
-    kind: "Full-stack project",
-    summary: "A real-time assistant you can speak or type to, with replies that stream back as they are generated.",
+    id: "trialmatch",
+    glyph: "checklist",
+    lines: ["TrialMatch"],
+    kind: "Open source",
+    summary: "Paste a de-identified clinical note and get recruiting trials, with a met, not met or unknown verdict for every criterion.",
     points: [
-      "Turns speech into text and replies into speech with the browser's audio APIs.",
-      "Streams responses in real time and exports the transcript."
+      "Ingests recruiting trials from the ClinicalTrials.gov API and parses their free-text eligibility criteria.",
+      "Finds candidates with hybrid retrieval, BM25 and dense vectors fused with reciprocal rank fusion.",
+      "Applies hard filters first, then reasons per criterion with schema-validated LLM output backed by a rule engine."
     ],
-    stack: ["Next.js", "TypeScript", "Browser Audio APIs", "STT / TTS"]
-  },
-  {
-    id: "sql",
-    shape: "table",
-    lines: ["SQL Agent"],
-    kind: "Text-to-SQL and RAG project",
-    summary: "Ask a database a question in plain English and get a checked, sandboxed SQL answer.",
-    points: [
-      "Validates every generated query and runs it in a sandbox.",
-      "Finds the right tables with schema retrieval on Qdrant.",
-      "Collects ratings and feedback on each answer."
-    ],
-    stack: ["GPT-4o", "Qdrant", "RAG", "NL2SQL"]
-  },
-  {
-    id: "gateway",
-    shape: "router",
-    lines: ["Ai_Gateway"],
-    kind: "Open-source Python SDK",
-    summary: "One interface to many model providers. When a provider fails, the request falls through to the next.",
-    points: [
-      "Routes across OpenAI, Anthropic, Gemini and open-source models, with fallback.",
-      "Tracks latency per provider.",
-      "Scores response quality, so providers can be compared on real traffic."
-    ],
-    stack: ["Python", "LLM observability", "Fallback routing"]
+    stack: ["Hybrid RAG", "FastAPI", "Pydantic", "Groq / Claude", "Docker"],
+    code: repo("clinical-trial-matcher")
   }
 ];
 
 export const repos = [
   {name: "FinAgent Research", slug: "finagent-research", area: "Agents", text: "Equity-research agents with a critic that traces every number back to a tool output."},
-  {name: "CareLoop", slug: "careloop", area: "Agents", text: "Healthcare agent platform where a clinician approves clinical content before a patient sees it. Synthetic patients only."},
   {name: "Socratic Tutor", slug: "socratic-tutor", area: "Agents", text: "Adaptive tutor that tracks mastery with Bayesian Knowledge Tracing and hints without giving the answer away."},
   {name: "Nutrition Agent", slug: "nutrition-agent", area: "Agents", text: "Multi-turn meal logging and health Q&A, with MCP tools and a judge that checks answers for safety."},
-  {name: "Ask Udit", slug: "ask-udit", area: "Agents", text: "An agent that answers recruiters from my resume and scores my fit against a job description."},
-  {name: "TrialMatch", slug: "clinical-trial-matcher", area: "Retrieval", text: "Matches a clinical note to recruiting trials, with a verdict and evidence for each criterion."},
+  {name: "GraphRAG Scholar", slug: "graphrag-scholar", area: "Retrieval", text: "Answers questions across research papers by walking a knowledge graph, and checks each citation before replying."},
+  {name: "LoopMind Memory", slug: "Loop_MInd-Memory", area: "Retrieval", text: "Memory service for agents that explains why it returned each memory. A research prototype."},
   {name: "ClaimFlow", slug: "claimflow-docai", area: "Documents", text: "Insurance claims pipeline: reads the packet, cross-checks it, scores fraud and pauses for human review."},
   {name: "ContractGuard", slug: "contract-guard", area: "Documents", text: "Splits a contract into clauses, scores risk against a playbook and drafts tracked changes."},
   {name: "FraudShield", slug: "fraudshield-ml", area: "Machine learning", text: "Card-fraud model with a cost-based threshold, reasons for each prediction and drift monitoring."},
   {name: "Supply Chain Copilot", slug: "supplychain-copilot", area: "Machine learning", text: "Demand forecasts and reorder plans, with an analyst agent that only quotes numbers it computed."},
   {name: "EvalForge", slug: "evalforge", area: "LLM quality", text: "Regression tests for LLM apps that fail the pull request when quality drops."},
-  {name: "PromptShield", slug: "promptshield", area: "LLM quality", text: "Guardrail layer against prompt injection, jailbreaks and data leaks. Try it above."},
+  {name: "PromptShield", slug: "promptshield", area: "LLM quality", text: "Guardrail layer against prompt injection, jailbreaks and data leaks. Try it in the lab."},
   {name: "PR Sentinel", slug: "pr-sentinel", area: "LLM quality", text: "Pull-request reviewer that pairs static analysis with an LLM and comments on the exact line."}
 ].map(r => ({...r, url: repo(r.slug)}));
 
