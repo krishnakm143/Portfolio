@@ -56,7 +56,7 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 .button {
   display: inline-flex;
   align-items: center;
-  min-height: 2.9rem;
+  min-height: max(2.9rem, 44px);
   padding: 0.5rem 1.3rem;
   font: inherit;
   font-weight: 700;
@@ -72,7 +72,7 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 .button:hover { background: #5a3524; transform: scale(1.05) rotate(-1deg); }
 .button-quiet { color: var(--ink); background: var(--white); }
 .button-quiet:hover { background: #ffe3cd; }
-.button-small { min-height: 2.6rem; padding: 0.4rem 1.05rem; }
+.button-small { min-height: max(2.6rem, 40px); padding: 0.4rem 1.05rem; }
 
 /* Header */
 .bar {
@@ -129,7 +129,7 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 .project-summary { font-size: 1.28em; line-height: 1.38; max-width: 25em; font-weight: 500; }
 
 /* White page */
-.sheet { background: var(--white); padding: clamp(5rem, 13vh, 9rem) var(--gutter); }
+.sheet { z-index: 4; background: var(--white); padding: clamp(5rem, 13vh, 9rem) var(--gutter); }
 
 /* Project sheet */
 .project-sheet {
@@ -185,7 +185,7 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 }
 .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .examples button {
-  min-height: 2.5rem;
+  min-height: max(2.5rem, 40px);
   padding: 0.35rem 0.85rem;
   font: inherit;
   font-size: 0.9em;
@@ -243,15 +243,23 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 .repo-name { font-size: 1.35em; font-weight: 750; line-height: 1.2; }
 .repo-area a:hover, .repo-area a:focus-visible { color: var(--white); background: var(--ink); }
 
-#skills { margin-top: clamp(6rem, 16vh, 10rem); }
+.sheet h2 { scroll-margin-top: 1.5rem; }
+.sheet h2 ~ h2 { margin-top: clamp(6rem, 16vh, 10rem); }
 .skills { margin-top: 3rem; display: grid; gap: 1.3rem; }
 .skills > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr); gap: 0.2rem 3rem; }
 .skills dt { font-weight: 800; }
 .skills dd { max-width: 44em; }
-.study { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: clamp(5rem, 13vh, 8rem); }
-.study h2 { font-size: 2.2em; }
-.study h3 { font-size: 1.1em; line-height: 1.3; }
-.study > div > div { margin-top: 1.5rem; }
+.certificates, .education { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 2.4rem 1.6rem; margin-top: 2.2rem; }
+.certificates h3, .education h3 { font-size: 1.15em; line-height: 1.25; margin-bottom: 0.25rem; }
+.certificates a { display: block; margin-bottom: 0.9rem; overflow: hidden; border-radius: 0.8rem; background: var(--ink); }
+.certificates .cert-tile { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1.42; padding: 1.3rem 1.4rem; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--accent); transition: background-color 0.2s; }
+.certificates .cert-tile:hover { background: #ffd02e; }
+.cert-tile-name { font: 900 1.9em/1 var(--big); letter-spacing: -0.02em; }
+.badges-title { margin-top: 3.5rem; font-size: 1.5em; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0 1.6rem; margin: 1rem 0 1.4rem; }
+.badges a { display: block; padding: 0.75rem 0; font-weight: 600; }
+.certificates img { display: block; width: 100%; height: auto; aspect-ratio: 1.42; object-fit: cover; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.certificates a:hover img { transform: scale(1.04); }
 
 /* Contact */
 .contact { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.3rem; padding: var(--bar-height) var(--gutter) 2rem; }
@@ -260,10 +268,30 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
 .contact-email { font-size: clamp(1.25rem, 2.2vw, 2rem); font-weight: 700; overflow-wrap: anywhere; }
 .copied { min-height: 1.6em; }
 
-@media (max-width: 859px) {
+/* The links no longer fit beside the name */
+@media (max-width: 999px) {
   .bar nav { display: none; }
-  .bar { justify-content: space-between; }
-  .repo-area, .repo-area a, .skills > div, .study { grid-template-columns: minmax(0, 1fr); }
+  .bar { justify-content: space-between; gap: 0.75rem; }
+}
+/* Small screens of any shape */
+@media (max-width: 859px) {
+  .bar .button { white-space: nowrap; }
+  .repo-area, .repo-area a, .skills > div { grid-template-columns: minmax(0, 1fr); }
+}
+/* A phone on its side keeps the two halves, in smaller type */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  :root { --bar-height: 3.4rem; font-size: 0.875rem; }
+  .hero { padding-bottom: 1rem; }
+  .hero-text { gap: 34vw; }
+  .project-text { gap: 0.7rem; padding-bottom: 0.8rem; }
+  .project .title { font-size: min(5.500vw, 48vw / var(--n)); }
+  .project-summary { font-size: 1.12em; }
+  .contact { gap: 0.6rem; padding-bottom: 0.8rem; }
+  .contact > * { max-width: 56%; }
+  .copied { min-height: 0; }
+}
+/* Upright phones and tablets: the robot above, the text below */
+@media (max-width: 859px) and (max-aspect-ratio: 1/1) {
   .hero h1 { display: block; align-self: start; font-size: min(21.500vw, 15svh); padding-top: 1vh; }
   .hero h1 .line { line-height: 0.84; }
   .hero h1 .line:last-child { text-align: right; }
@@ -288,6 +316,14 @@ html:has(dialog[open]) .project-text { visibility: hidden; }
   .copied { position: absolute; bottom: 1rem; min-height: 0; }
   .contact > * { max-width: none; }
   .contact .title { font-size: 10vw; }
+}
+@media (max-width: 859px) and (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  :root { font-size: 0.9rem; }
+  .hero h1 { font-size: min(21.500vw, 13svh); }
+  .hero-text { gap: 0.7rem; }
+  .hero .button { padding-inline: 0.95rem; }
+  .hero .actions { gap: 0.4rem; }
+  .project-summary { font-size: 1.05em; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

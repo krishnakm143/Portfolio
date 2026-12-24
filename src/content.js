@@ -200,11 +200,24 @@ export const education = [
   {title: "Bachelor of Computer Applications, IT", place: "Parul University, Vadodara", dates: "2022 – 2025, CGPA 7.66"}
 ];
 
+// `image` is a file in public/certificates. `note` says what the certificate is for, as printed on it.
+// Without an image, a certificate with a `url` gets a plain tile that links to it.
+const credly = id => `https://www.credly.com/badges/${id}`;
 export const certifications = [
-  {title: "Artificial Intelligence", place: "Great Learning"},
-  {
-    title: "Python Programming",
-    place: "IIT Bombay",
-    url: "https://drive.google.com/file/d/1On1hBAEgKdDoNejVFyLo8hXPoAM4JTdu/view?usp=sharing"
-  }
+  {title: "Professional Data Engineer", place: "Google Cloud", note: "Certified February 2026, valid to February 2028", url: credly("dfc07109-bab2-40d0-a90e-07677e55fb4c")},
+  {title: "Agentic AI Training Program", place: "EY", note: "Completed, with a capstone project", image: "ey-agentic-ai.webp"},
+  {title: "Python 3.4.3 Training", place: "Spoken Tutorial Project, IIT Bombay", note: "Passed the exam with 91%, July 2023", image: "iit-bombay-python.webp"},
+  {title: "AI Bootcamp", place: "IntelliPaat", note: "Took part, June 2026", image: "intellipaat-ai-bootcamp.webp"},
+  {title: "Build AI Automations That Work For You", place: "NxtWave", note: "Took part in the workshop, June 2026", image: "nxtwave-ai-automations.webp"},
+  {title: "Artificial Intelligence", place: "Great Learning", note: "Neural networks, NLP and ML fundamentals"}
 ];
+
+export const skillBadges = [
+  {title: "Build a Data Warehouse with BigQuery", url: credly("a6e0dd0c-fcf8-4f73-b845-116cea129235")},
+  {title: "Engineer Data for Predictive Modeling with BigQuery ML", url: credly("3ba12e63-acb8-440e-95af-76f3459c348e")},
+  {title: "Prepare Data for ML APIs on Google Cloud", url: credly("18cfdde5-3ee9-42fe-8557-0840087fb50e")},
+  {title: "Build Infrastructure with Terraform on Google Cloud", url: credly("ff2e142a-db61-4b31-b19d-3b7fbe81db68")},
+  {title: "Implement Load Balancing on Compute Engine", url: credly("8afeb322-bb07-4264-891e-6b53d6c72620")},
+  {title: "Set Up an App Dev Environment on Google Cloud", url: credly("e08e0c10-da68-4e82-a5cd-6cd82447793b")}
+];
+export const credlyProfile = "https://www.credly.com/users/udit-mishra.98ac2fdd/badges";

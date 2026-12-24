@@ -1,7 +1,7 @@
 import {fireEvent, render, screen, waitFor, within} from "@testing-library/react";
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import App from "./App";
-import {person, projects} from "./content";
+import {certifications, person, projects, skillBadges} from "./content";
 
 beforeEach(() => {
   window.matchMedia = q => ({matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}});
@@ -10,6 +10,13 @@ beforeEach(() => {
 });
 
 describe("App without WebGL", () => {
+  it("links every certificate and badge", () => {
+    render(<App />);
+    for (const c of certifications.filter(c => c.image)) expect(screen.getByRole("link", {name: `View the ${c.place} certificate for ${c.title}`})).toBeTruthy();
+    const links = screen.getAllByRole("link").map(a => a.getAttribute("href"));
+    for (const c of [...skillBadges, ...certifications.filter(c => c.url)]) expect(links).toContain(c.url);
+  });
+
   it("shows the headline, every project and the resume", async () => {
     render(<App />);
     expect(screen.getByRole("heading", {level: 1, name: person.name})).toBeTruthy();

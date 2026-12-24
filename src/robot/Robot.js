@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
-import {ACTS, MOODS, bend} from "./acts";
+import {ACTS, MOODS, bend, fit} from "./acts";
 import {Face} from "./face";
 import {PROPS} from "./props";
 import {INK, ORANGE, QUARTER, WHITE, ball, paint, part, rbox, ring, stretch, tube} from "./parts";
@@ -36,7 +36,7 @@ export class Robot {
 
     this.act = "hello"; this.mood = null; this.focus = false; this.time = 0; this.hop = 1; this.x = null; this.size = new Spring([1]);
     this.look = new Spring([0, 0]); this.aim = {x: 0, y: 0, live: 0}; this.lid = new Spring([0]); this.zoom = null; this.poked = 0;
-    this.props = {}; this.shown = {};
+    this.props = {}; this.rooms = {};
   }
 
   build() {
@@ -87,6 +87,8 @@ export class Robot {
 
   setAct(name) { if (name === this.act) return; this.act = name; if (name !== "shield") this.mood = null; this.hop = 0; this.wait = this.calm ? 0 : 0.32; this.dirty = true; }
   setMood(mood) { if (mood === this.mood) return; this.mood = mood; this.bounce = 1; this.dirty = true; }
+  // Phones: the free space above each section's text, in pixels from the top of the screen.
+  setRooms(rooms) { this.rooms = rooms; this.dirty = true; }
   setFocus(on) { this.focus = on; this.dirty = true; }
   setPointer(x, y) { this.aim = {x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2, live: 1}; }
   // A click on the head makes it spin and laugh. Returns whether it was hit.
@@ -100,7 +102,7 @@ export class Robot {
   resize() {
     const w = innerWidth, h = innerHeight;
     if (w === this.w && h === this.h) return;
-    this.w = w; this.h = h; this.tall = w < 860; this.zoom = null; this.x = null; this.dirty = true;
+    this.w = w; this.h = h; this.tall = w < 860 && w <= h; this.zoom = null; this.x = null; this.dirty = true;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -137,17 +139,17 @@ export class Robot {
     const h = this.hop, air = Math.sin(clamp((h - 0.12) / 0.7, 0, 1) * Math.PI), spin = THREE.MathUtils.smootherstep(h, 0.1, 0.85);
     const squash = h < 0.12 ? 1 - h * 1.7 : h > 0.8 ? 1 - Math.sin((h - 0.8) / 0.2 * Math.PI) * 0.16 : 1 + air * 0.07;
     const beat = 1 + Math.sin(t * 2.4) * 0.008 + Math.sin(this.bounce * Math.PI) * 0.09;
-    this.root.position.y = air * (hero ? 0.4 : 1.05);
+    this.root.position.y = air * (hero || this.tall ? 0.4 : 1.05);
     this.root.scale.set(1 / Math.sqrt(squash * beat), squash * beat, 1 / Math.sqrt(squash * beat));
 
     // Framing: view height in world units, and what height sits in the middle of the screen.
-    const a = this.w / this.h, goal = this.tall ? (hero ? {v: Math.max(4.4 / a, 11.8), foot: 0.655} : act.prop === "shield" ? {v: Math.max(5 / a, 15), foot: 0.395} : act.prop === "party" ? {v: Math.max(5 / a, 14), foot: 0.43} : {v: Math.max(5.3 / a, 12.2), foot: 0.5}) : {v: Math.max(hero ? 6.15 : 6.7, 10.4 / a), y: hero ? 2.05 : 2.5};
-    if (this.tall) { goal.y = (goal.foot - 0.5) * goal.v; delete goal.foot; }
+    const a = this.w / this.h, room = this.rooms[this.act] ?? {top: 68, foot: this.h * 0.45};
+    const goal = this.tall ? fit(room, act.high ?? 4.4, act.wide ?? (hero ? 4 : 5.1), this.w, this.h) : {v: Math.max(hero ? 6.15 : 6.7, 10.4 / a), y: hero ? 2.05 : 2.5};
     const z = this.zoom ??= {...goal};
     z.v += (goal.v - z.v) * ease(4); z.y += (goal.y - z.y) * ease(4);
     const cam = this.camera, d = z.v / 2 / TAN;
     cam.position.set(0, z.y + d * 0.09, d); cam.lookAt(0, z.y, 0); cam.updateProjectionMatrix();
-    const side = this.tall ? 0 : this.focus ? 1 : act.side, x = side * z.v * a * 0.235;
+    const side = this.tall ? 0 : this.focus ? 1 : act.side, x = this.tall ? act.shift ?? 0 : side * z.v * a * 0.235;
     this.x = this.x === null ? x : this.x + (x - this.x) * ease(5);
     this.root.position.x = this.x; this.sun.position.x = this.x - 4; this.sun.target.position.x = this.x;
     this.wheel.rotation.z = -this.x / 0.52; this.wheel.rotation.x = Math.sin(t * 0.9) * 0.2;

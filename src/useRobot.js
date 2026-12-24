@@ -1,6 +1,17 @@
 import {useEffect, useRef} from "react";
 import {ACTS, MOODS, actAt} from "./robot/acts";
 
+// The free space above the text of each section on a phone, where the robot stands.
+function findRooms(sections) {
+  const bar = document.querySelector(".bar").offsetHeight, rooms = {};
+  for (const s of sections) {
+    const act = s.dataset.act, name = s.querySelector("h1"), text = s.querySelector(".hero-text, .project-text > *, .contact > .title") ?? s.querySelector(".title");
+    // The hero robot may stand in front of the lower edge of the name.
+    rooms[act] = {top: name ? name.offsetTop + name.offsetHeight * 0.86 : bar, foot: act === "shield" ? innerHeight * 0.41 - 8 : text.offsetTop - 14};
+  }
+  return rooms;
+}
+
 // Runs the page's show. Sections with data-act take turns: the one in the middle of the screen
 // gets the class "on", sets the background colour and tells the robot what to do.
 // Sections with data-cover hide the canvas, so the robot rests behind them.
@@ -11,7 +22,7 @@ export function useRobot(canvasRef, wipeRef) {
     const root = document.documentElement, wipe = wipeRef.current;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sections = [...document.querySelectorAll("main [data-act]")], covers = [...document.querySelectorAll("[data-cover]")];
-    let robot = null, gone = false, spans = [], hidden = [], at = -1, raf = 0, last = 0, color = "", mood = null;
+    let robot = null, gone = false, spans = [], hidden = [], rooms = {}, at = -1, raf = 0, last = 0, color = "", mood = null;
     root.classList.toggle("motion", !calm);
 
     const paint = next => {
@@ -30,6 +41,8 @@ export function useRobot(canvasRef, wipeRef) {
       const place = el => { const {top, bottom} = el.getBoundingClientRect(); return [top + scrollY, bottom + scrollY]; };
       spans = sections.map(place);
       hidden = covers.filter(el => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)").map(place);
+      rooms = findRooms(sections);
+      robot?.setRooms(rooms);
       update();
     };
     const enter = () => {
@@ -72,6 +85,7 @@ export function useRobot(canvasRef, wipeRef) {
     import("./robot/Robot").then(({Robot}) => {
       if (gone) return;
       robot = new Robot(canvas, calm);
+      robot.setRooms(rooms);
       enter();
       robot.frame(0);
       root.classList.add("has-robot");
