@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {ACTS, MOODS, actAt, bend} from "./acts";
+import {ACTS, MOODS, actAt, bend, fit} from "./acts";
 import {PROPS} from "./props";
 import {projects} from "../content";
 
@@ -13,6 +13,20 @@ describe("acts", () => {
   it("picks the section in the middle of the screen", () => {
     const spans = [[0, 100], [100, 300], [500, 600]];
     expect([-20, 99, 100, 400, 500, 900].map(y => actAt(y, spans))).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+describe("fit", () => {
+  const spots = (room, high, wide, w, h) => { const {v, y} = fit(room, high, wide, w, h), at = up => h / 2 - (up - y) / v * h; return [at(high), at(0), w / h * v]; };
+  it("fills a short room exactly", () => {
+    const [top, foot] = spots({top: 60, foot: 220}, 4.4, 5, 360, 640);
+    expect(top).toBeCloseTo(60);
+    expect(foot).toBeCloseTo(220);
+  });
+  it("leaves the sides in view and centres itself in a tall room", () => {
+    const [top, foot, across] = spots({top: 60, foot: 660}, 4.4, 5, 360, 800);
+    expect(across).toBeCloseTo(5);
+    expect(top - 60).toBeCloseTo(660 - foot);
   });
 });
 

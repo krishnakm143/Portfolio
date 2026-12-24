@@ -1,5 +1,5 @@
 import {useCallback, useRef, useState} from "react";
-import {certifications, education, jobs, liveSites, person, projects, repos, skills} from "./content";
+import {certifications, credlyProfile, education, jobs, liveSites, person, projects, repos, skillBadges, skills} from "./content";
 import {ACTS} from "./robot/acts";
 import {useRobot} from "./useRobot";
 import ProjectSheet from "./sections/ProjectSheet";
@@ -15,6 +15,7 @@ function Header() {
         <a href="#projects">Projects</a>
         <a href="#demo">Live demo</a>
         <a href="#skills">Skills</a>
+        <a href="#certificates">Certificates</a>
         <a href="#contact">Contact</a>
       </nav>
       <a className="button button-small" href={person.resume} download>Download resume</a>
@@ -114,28 +115,44 @@ function Repos() {
         ))}
       </dl>
 
-      <div className="study">
-        <div>
-          <h2>Education</h2>
-          {education.map(e => (
-            <div key={e.title}>
-              <h3>{e.title}</h3>
-              <p>{e.place}</p>
-              <p>{e.dates}</p>
-            </div>
-          ))}
-        </div>
-        <div>
-          <h2>Certifications</h2>
-          {certifications.map(c => (
-            <div key={c.title}>
-              <h3>{c.title}</h3>
-              <p>{c.place}</p>
-              {c.url && <p><a href={c.url} target="_blank" rel="noreferrer">View certificate</a></p>}
-            </div>
-          ))}
-        </div>
-      </div>
+      <h2 id="certificates">Certificates</h2>
+      <ul className="certificates">
+        {certifications.map(c => (
+          <li key={c.title}>
+            {c.image && (
+              <a href={`${import.meta.env.BASE_URL}certificates/${c.image}`} target="_blank" rel="noreferrer">
+                <img src={`${import.meta.env.BASE_URL}certificates/${c.image}`} alt={`View the ${c.place} certificate for ${c.title}`} width="1500" height="1056" loading="lazy" />
+              </a>
+            )}
+            {c.url && (
+              <a className="cert-tile" href={c.url} target="_blank" rel="noreferrer">
+                <span>{c.place}</span>
+                <span className="cert-tile-name">{c.title}</span>
+                <span>Verify on Credly</span>
+              </a>
+            )}
+            <h3>{c.title}</h3>
+            <p>{c.place}</p>
+            <p>{c.note}</p>
+          </li>
+        ))}
+      </ul>
+      <h3 className="badges-title">Google Cloud skill badges</h3>
+      <ul className="badges">
+        {skillBadges.map(b => <li key={b.url}><a href={b.url} target="_blank" rel="noreferrer">{b.title}</a></li>)}
+      </ul>
+      <p><a href={credlyProfile} target="_blank" rel="noreferrer">See all my badges on Credly</a></p>
+
+      <h2>Education</h2>
+      <ul className="education">
+        {education.map(e => (
+          <li key={e.title}>
+            <h3>{e.title}</h3>
+            <p>{e.place}</p>
+            <p>{e.dates}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
