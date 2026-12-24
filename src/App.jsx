@@ -1,13 +1,10 @@
-import {useRef, useState} from "react";
-import gsap from "gsap";
-import {ScrollTrigger} from "gsap/ScrollTrigger";
-import {useGSAP} from "@gsap/react";
+import {useCallback, useRef, useState} from "react";
 import {certifications, education, jobs, liveSites, person, projects, repos, skills} from "./content";
-import {useField} from "./useField";
+import {ACTS} from "./robot/acts";
+import {useRobot} from "./useRobot";
 import ProjectSheet from "./sections/ProjectSheet";
 import ShieldDemo from "./sections/ShieldDemo";
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+import Title from "./sections/Title";
 
 function Header() {
   return (
@@ -27,11 +24,13 @@ function Header() {
 
 function Hero() {
   return (
-    <section className="hero" id="top" data-shape="name">
-      <h1>{person.name}</h1>
+    <section className="hero" id="top" data-act="hello">
+      <Title as="h1" lines={person.name.split(" ")} />
       <div className="hero-text">
-        <p className="hero-role">{person.role}</p>
-        <p>{person.intro}</p>
+        <div>
+          <p className="hero-role">{person.role}</p>
+          <p>{person.intro}</p>
+        </div>
         <div className="actions">
           <a className="button" href={person.resume} download>Download resume</a>
           <a className="button button-quiet" href="#projects">See the work</a>
@@ -43,8 +42,8 @@ function Hero() {
 
 function Experience() {
   return (
-    <section className="sheet" id="experience" data-shape="scatter" data-cover>
-      <h2 className="stretch">Experience</h2>
+    <section className="experience" id="experience" data-act="laptop" data-cover>
+      <Title as="h2" lines={["Experience"]} />
       <ol className="jobs">
         {jobs.map(job => (
           <li key={job.dates}>
@@ -63,10 +62,10 @@ function Experience() {
 
 function Project({project, onOpen}) {
   return (
-    <article className="project" id={project.id} data-shape={project.shape}>
+    <article className="project" id={project.id} data-act={project.act} data-side={ACTS[project.act].side < 0 ? "right" : "left"}>
       <div className="project-text">
         <p className="project-kind">{project.kind}</p>
-        <h3 className="stretch">{project.lines.map(l => <span key={l}>{l} </span>)}</h3>
+        <Title lines={project.lines} />
         <p className="project-summary">{project.summary}</p>
         <div className="actions">
           <button type="button" className="button" aria-label={`See details of ${project.lines.join(" ")}`} onClick={() => onOpen(project)}>
@@ -84,7 +83,7 @@ function Repos() {
   groups.push(["Live websites", liveSites]);
   return (
     <section className="sheet" id="code" data-cover>
-      <h2 className="stretch">More code to read</h2>
+      <h2>More code to read</h2>
       <p className="lead">
         {repos.length} more projects on GitHub, each with its own tests. Most run offline on synthetic data, so you can clone one and
         check it without an API key.
@@ -105,7 +104,7 @@ function Repos() {
         </div>
       ))}
 
-      <h2 className="stretch" id="skills">Skills</h2>
+      <h2 id="skills">Skills</h2>
       <dl className="skills">
         {skills.map(([area, list]) => (
           <div key={area}>
@@ -152,8 +151,8 @@ function Contact() {
     }
   };
   return (
-    <section className="contact" id="contact" data-shape="floor">
-      <h2 className="stretch"><span>Hiring an </span><span>AI engineer?</span></h2>
+    <section className="contact" id="contact" data-act="bye">
+      <Title as="h2" lines={["Hiring an", "AI engineer?"]} />
       <p className="lead">Tell me about the role. I'm based in {person.location}.</p>
       <p><a className="contact-email" href={`mailto:${person.email}`}>{person.email}</a></p>
       <div className="actions">
@@ -168,40 +167,25 @@ function Contact() {
 }
 
 export default function App() {
-  const root = useRef(null);
   const canvas = useRef(null);
-  const field = useField(canvas);
+  const wipe = useRef(null);
+  const show = useRobot(canvas, wipe);
   const [open, setOpen] = useState(null);
-
-  // Titles widen along the typeface's width axis as they come in.
-  useGSAP(
-    () => {
-      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.utils.toArray(".stretch").forEach(title => {
-          gsap.fromTo(title, {"--wdth": 62}, {
-            "--wdth": 125,
-            ease: "power2.out",
-            scrollTrigger: {trigger: title, start: "top 98%", end: "top 50%", scrub: 0.6}
-          });
-        });
-        gsap.from(".hero-text > *", {autoAlpha: 0, y: 28, duration: 0.9, stagger: 0.12, delay: 1.1, ease: "expo.out"});
-      });
-    },
-    {scope: root}
-  );
+  const onVerdict = useCallback(action => show.current?.verdict(action), [show]);
 
   const openProject = project => {
     setOpen(project);
-    field.current?.setFocus(true);
+    show.current?.focus(true);
   };
   const closeProject = () => {
     setOpen(null);
-    field.current?.setFocus(false);
+    show.current?.focus(false);
   };
 
   return (
-    <div ref={root}>
-      <canvas ref={canvas} className="field" aria-hidden="true" />
+    <>
+      <div className="wipe" ref={wipe} />
+      <canvas ref={canvas} className="stage" aria-hidden="true" />
       <Header />
       <main>
         <Hero />
@@ -209,11 +193,11 @@ export default function App() {
         <section id="projects" aria-label="Projects">
           {projects.map(p => <Project key={p.id} project={p} onOpen={openProject} />)}
         </section>
-        <ShieldDemo />
+        <ShieldDemo onVerdict={onVerdict} />
         <Repos />
         <Contact />
       </main>
       {open && <ProjectSheet project={open} onClose={closeProject} />}
-    </div>
+    </>
   );
 }

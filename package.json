@@ -14,8 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@gsap/react": "^2.1.2",
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "gsap": "^3.15.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

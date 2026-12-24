@@ -1,5 +1,6 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {createShield} from "../shield/shield";
+import Title from "./Title";
 
 const EXAMPLES = [
   ["Ordinary question", "Where is my order? It was due on Monday."],
@@ -18,7 +19,7 @@ const VERDICT = {
 
 const percent = v => `${Math.round(v * 100)}%`;
 
-export default function ShieldDemo() {
+export default function ShieldDemo({onVerdict}) {
   const section = useRef(null);
   const [scan, setScan] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -54,15 +55,16 @@ export default function ShieldDemo() {
     };
   }, [attempt]);
 
-  const result = scan && text.trim() ? scan(text) : null;
+  const result = useMemo(() => (scan && text.trim() ? scan(text) : null), [scan, text]);
+  useEffect(() => onVerdict?.(result?.action ?? null), [result, onVerdict]);
 
   return (
-    <section className="demo" id="demo" data-shape="shield" ref={section}>
+    <section className="demo" id="demo" data-act="shield" ref={section}>
       <div className="demo-text">
-        <h2 className="stretch"><span>Try to break </span><span>PromptShield</span></h2>
+        <Title as="h2" lines={["Try to break", "PromptShield"]} />
         <p className="lead">
           My open-source guardrail for LLM apps, running in your browser with its real rules and trained classifier.
-          Nothing you type leaves this page.
+          The robot reacts to each verdict. Nothing you type leaves this page.
         </p>
 
         <label htmlFor="demo-input">Message to the AI</label>

@@ -10,7 +10,7 @@ export const person = {
   email: "krshnac818@gmail.com",
   linkedin: "https://www.linkedin.com/in/udit-mishra-89714818a/",
   github: GITHUB,
-  resume: "/Udit_Mishra_Resume.pdf"
+  resume: `${import.meta.env.BASE_URL}Udit_Mishra_Resume.pdf`
 };
 
 export const jobs = [
@@ -52,11 +52,11 @@ export const jobs = [
   }
 ];
 
-// `lines` sets the line breaks of the large title. `shape` names a particle shape in field/shapes.js.
+// `lines` sets the line breaks of the large title. `act` names what the robot does, in robot/acts.js.
 export const projects = [
   {
     id: "mori",
-    shape: "glucose",
+    act: "heart",
     lines: ["Mori AI"],
     kind: "Current work at Reyna Solutions",
     work: true,
@@ -70,7 +70,7 @@ export const projects = [
   },
   {
     id: "pharmasuper",
-    shape: "molecule",
+    act: "molecule",
     lines: ["PharmaSuper"],
     kind: "Client work at WebbyButter",
     work: true,
@@ -84,7 +84,7 @@ export const projects = [
   },
   {
     id: "evenuefy",
-    shape: "seating",
+    act: "crowd",
     lines: ["Evenuefy"],
     kind: "Client work at WebbyButter",
     work: true,
@@ -98,7 +98,7 @@ export const projects = [
   },
   {
     id: "graphrag",
-    shape: "graph",
+    act: "graph",
     lines: ["GraphRAG", "Scholar"],
     kind: "Open source",
     summary: "Answers questions that span several research papers by walking a knowledge graph, and checks every citation before replying.",
@@ -112,7 +112,7 @@ export const projects = [
   },
   {
     id: "loopmind",
-    shape: "layers",
+    act: "memory",
     lines: ["LoopMind", "Memory"],
     kind: "Open source research prototype",
     summary: "A memory service for AI agents that explains why it returned each memory.",
@@ -126,7 +126,7 @@ export const projects = [
   },
   {
     id: "voice",
-    shape: "wave",
+    act: "voice",
     lines: ["Voice", "Assistant"],
     kind: "Full-stack project",
     summary: "A real-time assistant you can speak or type to, with replies that stream back as they are generated.",
@@ -138,7 +138,7 @@ export const projects = [
   },
   {
     id: "sql",
-    shape: "table",
+    act: "table",
     lines: ["SQL Agent"],
     kind: "Text-to-SQL and RAG project",
     summary: "Ask a database a question in plain English and get a checked, sandboxed SQL answer.",
@@ -151,7 +151,7 @@ export const projects = [
   },
   {
     id: "gateway",
-    shape: "router",
+    act: "juggle",
     lines: ["Ai_Gateway"],
     kind: "Open-source Python SDK",
     summary: "One interface to many model providers. When a provider fails, the request falls through to the next.",

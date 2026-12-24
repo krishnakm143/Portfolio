@@ -1,9 +1,9 @@
 # Udit Mishra's portfolio
 
-One particle system tells the story: 20,000 points spell the name, then become a new shape for each project as you scroll.
-It also runs a live demo of [PromptShield](https://github.com/krishnakm143/promptshield) in the browser, with no server.
+A 3D robot presents the work: it acts out each project as you scroll, and the whole page changes colour with it.
+The page also runs a live demo of [PromptShield](https://github.com/krishnakm143/promptshield) in the browser, with no server, and the robot reacts to each verdict.
 
-Built with React, Vite, three.js and GSAP. Hosted on Netlify.
+Built with React, Vite, three.js and GSAP. Netlify builds and hosts it: every push to `main` goes live.
 
 ```bash
 npm install
@@ -19,9 +19,10 @@ npm run build    # writes build/
 | Any text, job, project, repo or link | `src/content.js` |
 | The resume | replace `public/Udit_Mishra_Resume.pdf` |
 | Colours, type, layout | `src/styles.css` |
-| Particle shapes | `src/field/shapes.js`, and their angle and size in `POSES` in `src/field/Field.js` |
+| What the robot does, and each section's colour | `src/robot/acts.js` |
+| The things it holds | `src/robot/props.js` |
 
-To add a project, add an entry to `projects` in `src/content.js` and give it a `shape` from `src/field/shapes.js`.
+To add a project, add an entry to `projects` in `src/content.js` and give it an `act` from `src/robot/acts.js`.
 
 ## Update the live demo
 
