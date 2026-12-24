@@ -10,7 +10,7 @@ export const person = {
   email: "krshnac818@gmail.com",
   linkedin: "https://www.linkedin.com/in/udit-mishra-89714818a/",
   github: GITHUB,
-  resume: "/Udit_Mishra_Resume.pdf"
+  resume: `${import.meta.env.BASE_URL}Udit_Mishra_Resume.pdf`
 };
 
 export const jobs = [

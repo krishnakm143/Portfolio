@@ -3,7 +3,7 @@
 A 3D robot presents the work: it acts out each project as you scroll, and the whole page changes colour with it.
 The page also runs a live demo of [PromptShield](https://github.com/krishnakm143/promptshield) in the browser, with no server, and the robot reacts to each verdict.
 
-Built with React, Vite, three.js and GSAP. Hosted on Netlify.
+Built with React, Vite, three.js and GSAP. `.github/workflows/deploy.yml` tests it, builds it and puts it on GitHub Pages at <https://krishnakm143.github.io/Portfolio/>.
 
 ```bash
 npm install
