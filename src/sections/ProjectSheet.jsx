@@ -1,6 +1,5 @@
-import {useRef} from "react";
+import {useLayoutEffect, useRef} from "react";
 import gsap from "gsap";
-import {useGSAP} from "@gsap/react";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HIDDEN = {"--reveal": "0%"};
@@ -9,21 +8,23 @@ export default function ProjectSheet({project, onClose}) {
   const dialog = useRef(null);
   const closing = useRef(false);
 
-  const {contextSafe} = useGSAP(
-    () => {
-      const el = dialog.current;
-      const opener = document.activeElement;
-      el.showModal();
-      if (!calm()) {
-        gsap.fromTo(el, HIDDEN, {"--reveal": "100%", duration: 0.7, ease: "expo.out"});
-        gsap.from(".sheet-body > *", {x: -36, autoAlpha: 0, duration: 0.6, stagger: 0.05, delay: 0.12, ease: "expo.out", clearProps: "all"});
-      }
-      return () => opener?.focus?.({preventScroll: true});
-    },
-    {scope: dialog}
-  );
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    const opener = document.activeElement;
+    el.showModal();
+    const motion = gsap.context(() => {
+      if (calm()) return;
+      gsap.fromTo(el, HIDDEN, {"--reveal": "100%", duration: 0.7, ease: "expo.out"});
+      gsap.from(".sheet-body > *", {x: -36, autoAlpha: 0, duration: 0.6, stagger: 0.05, delay: 0.12, ease: "expo.out", clearProps: "all"});
+    }, el);
+    return () => {
+      motion.revert();
+      gsap.killTweensOf(el);
+      opener?.focus?.({preventScroll: true});
+    };
+  }, []);
 
-  const close = contextSafe(() => {
+  const close = () => {
     if (closing.current) return;
     closing.current = true;
     const done = () => {
@@ -32,7 +33,7 @@ export default function ProjectSheet({project, onClose}) {
     };
     if (calm()) done();
     else gsap.to(dialog.current, {...HIDDEN, duration: 0.35, ease: "power3.in", onComplete: done});
-  });
+  };
 
   return (
     <dialog

@@ -12,10 +12,10 @@ beforeEach(() => {
 describe("App without WebGL", () => {
   it("shows the headline, every project and the resume", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", {level: 1}).textContent).toBe(person.name);
+    expect(screen.getByRole("heading", {level: 1, name: person.name})).toBeTruthy();
     for (const p of projects) expect(document.getElementById(p.id)).toBeTruthy();
     expect(screen.getAllByRole("link", {name: "Download resume"})[0].getAttribute("href")).toBe(person.resume);
-    await waitFor(() => expect(document.documentElement.classList.contains("has-field")).toBe(false));
+    await waitFor(() => expect(document.documentElement.classList.contains("has-robot")).toBe(false));
   });
 
   it("opens project details, closes them, and returns focus", async () => {
