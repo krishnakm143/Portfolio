@@ -110,10 +110,9 @@ function Finished({session, state, today, children}) {
       <NewAwards list={awards(state).filter(({by}) => by === session.id)} />
       {records.length > 0 && (
         <section className="card record">
-          <h2>New record</h2>
-          {records.map(({exerciseId, value, unit}) => (
-            <p key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b>{unit === "kg" && " (estimated one-rep best)"}</p>
-          ))}
+          <h2>{records.length === 1 ? "New record" : `${records.length} new records`}</h2>
+          <ul>{records.map(({exerciseId, value, unit}) => <li key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b></li>)}</ul>
+          {records.some(({unit}) => unit === "kg") && <small>Numbers in kg are your estimated one-rep best.</small>}
         </section>
       )}
       {children}
