@@ -193,6 +193,7 @@ export default function Photos({state, today}) {
       {error && <p className="error" role="alert">{error}</p>}
       {!last && (
         <>
+          <div className="poses">{ORDER.map(pose => <figure key={pose}><img src={`/moves/pose-${pose}.webp`} alt="" width="400" height="400" /><figcaption>{POSES[pose]}</figcaption></figure>)}</div>
           <p className="lead">Take a front, side and back photo once a week. The mirror looks the same every day, but photos show the change.</p>
           <p>Your first photo is the starting point. From next week you can compare{adult ? " and the AI will tell you what changed" : ""}.</p>
         </>

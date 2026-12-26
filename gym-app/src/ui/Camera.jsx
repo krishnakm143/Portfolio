@@ -77,7 +77,10 @@ export default function Camera({pose, lastId, onPhoto, onSkip, onClose}) {
   return (
     <section className="camera">
       <h1>{POSES[pose]} photo</h1>
-      <p className="cue">{HOW[pose]} Use the same place, light and kind of clothes every week.</p>
+      <div className="camera-how">
+        <img className="form-thumb" src={`/moves/pose-${pose}.webp`} alt="" width="400" height="400" />
+        <p className="cue">{HOW[pose]} Use the same place, light and kind of clothes every week.</p>
+      </div>
       <div className="frame" data-shot={shot ? "" : undefined}>
         <video ref={video} playsInline muted className={mirror ? "mirror" : undefined} hidden={Boolean(shot) || status === "blocked"} />
         {ghost && lastUrl && !shot && status === "ready" && <img className={`ghost${mirror ? " mirror" : ""}`} src={lastUrl} alt="" />}

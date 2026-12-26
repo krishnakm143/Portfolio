@@ -14,6 +14,7 @@ export const EMPTY = {
   food: {},
   calories: {kcal: 0, setOn: null, history: []},
   checkins: [],
+  tuning: {on: true, checkedOn: null, log: []},
   settings: {accessCode: "", consentOn: null}
 };
 

@@ -1,4 +1,5 @@
 import {useId} from "react";
+import {FormThumb} from "./FormView.jsx";
 
 export default function Field({label, hint, error, unit, ...input}) {
   const id = useId();
@@ -23,8 +24,9 @@ export function Choice({legend, options, value, onChange, error, columns = 1}) {
       <legend>{legend}</legend>
       <div className="choice-list" style={{"--columns": columns}}>
         {options.map(option => (
-          <label key={String(option.value)}>
+          <label key={String(option.value)} className={option.image && "with-thumb"}>
             <input type="radio" name={name} checked={value === option.value} aria-invalid={error ? true : undefined} onChange={() => onChange(option.value)} />
+            {option.image && <FormThumb id={option.image} />}
             <span>
               <b>{option.label}</b>
               {option.note && <small>{option.note}</small>}

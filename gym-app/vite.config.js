@@ -17,15 +17,15 @@ export default defineConfig({
         lang: "en",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#dfe4e8",
-        theme_color: "#dfe4e8",
+        background_color: "#0c111a",
+        theme_color: "#0c111a",
         icons: [
           {src: "icon-192.png", sizes: "192x192", type: "image/png"},
           {src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable"}
         ]
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2,webp,bin}"],
         navigateFallbackDenylist: [/^\/api\//]
       }
     })

@@ -40,7 +40,8 @@ const weighIns = (endKg, perWeek, every = 3, today = TODAY) => Array.from({lengt
   .map(ago => ({date: addDays(today, -ago), kg: Number((endKg - perWeek * ago / 7).toFixed(2))}));
 const stateOf = (profile, more = {}) => ({
   version: 1, profile, plan: profile && buildPlan(profile), nextDay: 0, active: null, sessions: [], weights: [], food: {},
-  calories: {kcal: 2050, setOn: "2026-12-01", history: []}, checkins: [], settings: {accessCode: "", consentOn: null}, ...more
+  calories: {kcal: 2050, setOn: "2026-12-01", history: []}, checkins: [],
+  tuning: {on: true, checkedOn: null, log: []}, settings: {accessCode: "", consentOn: null}, ...more
 });
 
 describe("dates", () => {
@@ -533,7 +534,7 @@ describe("trend and goal date", () => {
     expect(eta(stateOf(STRONG, {sessions: lifts([72.5, 75, 77.5, 80])}), TODAY)).toEqual({date: "2027-01-12", weeks: 3, basis: "trend"});
     expect(eta(stateOf(STRONG, {sessions: lifts([90])}), TODAY)).toEqual({done: true});
     expect(eta(stateOf(STRONG, {sessions: lifts([80, 80, 80, 80])}), TODAY).problem).toContain("has stopped moving");
-    expect(eta(stateOf(STRONG, {sessions: lifts([80, 77.5, 75, 72.5])}), TODAY).problem).toContain("neeche");
+    expect(eta(stateOf(STRONG, {sessions: lifts([80, 77.5, 75, 72.5])}), TODAY).problem).toContain("going down");
     expect(eta(stateOf(STRONG), TODAY)).toMatchObject({basis: "plan", weeks: 41});
     expect(eta(stateOf(STRONG, {sessions: lifts([80])}), TODAY)).toEqual({date: "2027-02-02", weeks: 6, basis: "plan"});
     expect(eta(stateOf({...STRONG, liftGoal: null}), TODAY).problem).toContain("goal");
@@ -727,6 +728,23 @@ describe("checkBackup", () => {
     expect(checkBackup(json)).toEqual({ok: true, state: json.state, photos: json.photos});
   });
 
+  it("takes back a backup from before the weekly plan check", () => {
+    const read = broken((json, state) => { delete state.tuning; });
+    expect(read.state.tuning).toEqual({on: true, checkedOn: null, log: []});
+  });
+
+  it("refuses a broken weekly plan check", () => {
+    const item = {day: 0, exerciseId: "bench-press", sets: 3};
+    const entry = {date: "2026-12-20", seen: true, undone: false, changes: [{kind: "swap", items: [item], to: "chest-press", why: "Stuck"}]};
+    expect(broken((json, state) => { state.tuning.log = [entry]; }).ok).toBe(true);
+    for (const bad of [null, {}, {on: 1, checkedOn: null, log: []}, {on: true, checkedOn: "x", log: []},
+      {on: true, checkedOn: null, log: [entry, entry]},
+      {on: true, checkedOn: null, log: [{...entry, changes: [{...entry.changes[0], to: "nope"}]}]},
+      {on: true, checkedOn: null, log: [{...entry, changes: [{...entry.changes[0], items: [{day: 0, exerciseId: "bench-press"}]}]}]},
+      {on: true, checkedOn: null, log: [{...entry, changes: [{kind: "add", items: [{day: 9, exerciseId: "bench-press"}], why: "x"}]}]}
+    ]) expect(broken((json, state) => { state.tuning = bad; }).ok).toBe(false);
+  });
+
   it("puts lists in date order", () => {
     const read = broken((json, state) => { state.sessions.reverse(); state.weights.reverse(); state.checkins.reverse(); });
     expect(read.state).toEqual(backup().state);
@@ -742,7 +760,8 @@ describe("checkBackup", () => {
   it("refuses when any part is missing or has the wrong type", () => {
     expect(broken(json => { delete json.photos; }).ok).toBe(false);
     for (const key of Object.keys(backup().state)) {
-      expect(broken((json, state) => { delete state[key]; }).ok, key).toBe(false);
+      // Backups from before the weekly plan check have no record of it.
+      expect(broken((json, state) => { delete state[key]; }).ok, key).toBe(key === "tuning");
       for (const value of ["text", -1, [1], {a: 1}, [null], [{}], true]) expect(broken((json, state) => { state[key] = value; }).ok, `${key} ${JSON.stringify(value)}`).toBe(false);
     }
   });

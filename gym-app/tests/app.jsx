@@ -73,7 +73,7 @@ test("setup to a finished workout, with the next weight and a reload in between"
   for (let index = 1; index < first.sets.length; index += 1) fireEvent.click(screen.getByRole("button", {name: new RegExp(`^Set ${index + 1},`)}));
   click("End here");
   click("Save and finish");
-  expect(screen.getByRole("heading", {name: "Today's workout is done"})).toBeTruthy();
+  expect(screen.getByRole("heading", {name: "Workout done"})).toBeTruthy();
   const {step, name} = exercise(first.exerciseId);
   expect(screen.getByText(name, {exact: false}).closest("li").textContent).toContain(String(first.target.weight + step));
   expect(store.getState().sessions).toHaveLength(1);

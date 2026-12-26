@@ -1,68 +1,81 @@
 import {useState} from "react";
 import Workout from "./Workout.jsx";
-import Barbell, {Dumbbell, platesText} from "../ui/Barbell.jsx";
+import {BodyMap, Cheer, FormLoop, FormThumb} from "../ui/FormView.jsx";
+import HowTo from "../ui/HowTo.jsx";
+import TabIcon from "../ui/TabIcon.jsx";
+import TuneCard from "../ui/TuneCard.jsx";
 import {exercise} from "../logic/exercises.js";
+import {dayLoad, levelsOf, minutesOf} from "../logic/muscles.js";
 import {prescribe, startSession} from "../logic/progress.js";
 import {newRecords} from "../logic/records.js";
 import {streak} from "../logic/streak.js";
-import {showDay, showNumber, showTarget, UNITS} from "../format.js";
+import {showDay, showNumber, showTarget, UNITS, WORKING} from "../format.js";
 import {update} from "../store.js";
 
-function Header({children, today}) {
+function Week({state, today}) {
+  const {weeks, thisWeek} = streak(state.sessions, state.profile.daysPerWeek, today);
+  const goal = state.profile.daysPerWeek;
   return (
-    <header className="top">
-      <p>{showDay(today)}</p>
-      <a className="link" href="#/settings">Settings</a>
-      <h1>{children}</h1>
+    <div className="week">
+      <p><b>{thisWeek} of {goal}</b> workouts this week{weeks > 0 && <small>Target reached {weeks} {weeks === 1 ? "week" : "weeks"} in a row</small>}</p>
+      <div aria-hidden="true">{Array.from({length: goal}, (_, i) => <i key={i} data-done={i < thisWeek || undefined} />)}</div>
+    </div>
+  );
+}
+
+function Hero({today, title, note, children}) {
+  return (
+    <header className="hero">
+      {children}
+      <p className="hero-date">{showDay(today)}</p>
+      <a className="hero-settings" href="#/settings" aria-label="Settings"><TabIcon name="settings" /></a>
+      <div className="hero-text"><h1>{title}</h1><p>{note}</p></div>
     </header>
   );
 }
 
-function StreakLine({state, today}) {
-  const {weeks, thisWeek} = streak(state.sessions, state.profile.daysPerWeek, today);
+function Preview({day, state, today}) {
+  const [open, setOpen] = useState(null);
+  const load = dayLoad(day);
+  const names = Object.entries(load).sort(([, a], [, b]) => b - a).map(([muscle]) => WORKING[muscle]);
   return (
-    <p className="lead">
-      {thisWeek} of {state.profile.daysPerWeek} workouts this week.
-      {weeks > 0 && ` Target reached ${weeks} ${weeks === 1 ? "week" : "weeks"} in a row.`}
-    </p>
-  );
-}
-
-function Preview({state, today, hero}) {
-  const day = state.plan.days[state.nextDay % state.plan.days.length];
-  const list = day.items.map(item => ({item, move: exercise(item.exerciseId), next: prescribe(item, state.sessions, state.profile, today)}));
-  const first = list[0];
-  return (
-    <section className="lift">
-      {hero && (
-        <>
-          {first.move.kind === "barbell" && <Barbell kg={first.next.weight} />}
-          {first.move.kind === "dumbbell" && <Dumbbell />}
-          <p className="big">{showTarget(first.move.kind, first.next)}</p>
-          <p className="big-note">{first.move.name}{first.move.kind === "barbell" && `. ${platesText(first.next.weight)}`}</p>
-        </>
-      )}
-      <ol className="moves">
-        {list.map(({item, move, next}) => (
-          <li key={item.exerciseId}>
-            <span>{move.name}</span>
-            <b>{next.sets} × {move.kind === "timed" ? `${next.reps} sec` : next.reps}</b>
-            <span className="kg">{next.weight === null ? "" : `${showNumber(next.weight)} kg`}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <>
+      <section>
+        <h2>Exercises</h2>
+        <ol className="moves pick lifts">
+          {day.items.map(item => {
+            const move = exercise(item.exerciseId);
+            const next = prescribe(item, state.sessions, state.profile, today);
+            return (
+              <li key={item.exerciseId}>
+                <button type="button" aria-haspopup="dialog" onClick={() => setOpen(move.id)}>
+                  <FormThumb id={move.id} />
+                  <span><b>{move.name}</b><small>{next.sets} × {move.kind === "timed" ? `${next.reps} sec` : next.reps}{next.weight === null ? "" : `, ${showNumber(next.weight)} kg`}</small></span>
+                  <span className="how">See form</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <section className="muscles">
+        <h2>Muscles you train today</h2>
+        <div className="muscle-map">
+          <BodyMap levels={levelsOf(load, 6)} label={names.join(", ")} />
+          <ul className="names">{names.map(name => <li key={name}>{name}</li>)}</ul>
+        </div>
+      </section>
+      {open && <HowTo id={open} onClose={() => setOpen(null)} />}
+    </>
   );
 }
 
 function Finished({session, state, today}) {
   const earlier = state.sessions.filter(item => item.id !== session.id);
   const records = newRecords(session, earlier);
-  const sets = session.items.reduce((sum, item) => sum + item.sets.filter(set => set.done).length, 0);
   const planned = state.plan.days.flatMap(day => day.items);
   return (
     <section>
-      <p className="lead">{session.dayName}: {sets} sets done.</p>
       {records.length > 0 && (
         <div className="record">
           <h2>New record</h2>
@@ -100,12 +113,15 @@ export default function Today({state, today}) {
     window.scrollTo(0, 0);
   };
   const {condition, doctorOk} = state.profile;
+  const tuned = state.tuning.log.findLast(entry => !entry.seen);
 
   if (done && !again) {
+    const sets = done.items.reduce((sum, item) => sum + item.sets.filter(set => set.done).length, 0);
     return (
       <>
-        <Header today={today}>Today's workout is done</Header>
-        <StreakLine state={state} today={today} />
+        <Hero today={today} title="Workout done" note={`${done.dayName}, ${sets} sets done`}><Cheer /></Hero>
+        <Week state={state} today={today} />
+        {tuned && <TuneCard entry={tuned} />}
         <Finished session={done} state={state} today={today} />
         <div className="actions"><button type="button" onClick={() => setAgain(true)}>See next workout</button></div>
       </>
@@ -113,12 +129,13 @@ export default function Today({state, today}) {
   }
   return (
     <>
-      <Header today={today}>{day.name}</Header>
-      <StreakLine state={state} today={today} />
+      <Hero today={today} title={day.name} note={`${day.items.length} exercises, about ${minutesOf(day.items)} min`}><FormLoop id={day.items[0].exerciseId} /></Hero>
+      <Week state={state} today={today} />
+      {tuned && <TuneCard entry={tuned} />}
       {condition && !doctorOk && (
         <p className="note">You told us about a medical condition. Ask a doctor before you start. If they say yes, update it in Settings.</p>
       )}
-      <Preview state={state} today={today} hero />
+      <Preview day={day} state={state} today={today} />
       <div className="actions sticky"><button type="button" className="primary" onClick={begin}>Start workout</button></div>
     </>
   );

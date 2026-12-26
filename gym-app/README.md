@@ -1,6 +1,6 @@
 # Next Rep
 
-A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI.
+A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI. A moving 3D figure shows the right form and the most common mistake for each of the 71 exercises.
 
 There is no login. Workouts, food, weight and photos stay in the browser of the phone. Only the photo check uses a server, and that server does not save photos.
 
@@ -34,6 +34,25 @@ Make a code with `openssl rand -hex 6`. Give every member their own, because the
 
 Set a monthly spending limit in the Anthropic Console too. That is the last guard if a code leaks.
 
+## The weekly plan check
+
+Once a week, after at least two workouts, the app reads the logged sets and changes the plan by itself (`src/logic/tune.js`). It makes at most three changes, says why, and every change can be undone on Today or in Progress. Members can turn it off in Settings.
+
+- An exercise with every set done three times in a row gets one more set. Not for members with a medical condition.
+- A lift that has not moved for three workouts is replaced by another one for the same muscles. Never the lift a member picked as their goal.
+- When workouts are often left unfinished, the smaller exercises get one set less.
+- An extra set that did not help is taken away again.
+
+These are fixed rules, not AI. Nothing leaves the phone.
+
+## The 3D figure
+
+- `src/motion/moves.js` has the poses, the words and the common mistake of each exercise. `stage.js` draws them with three.js.
+- `public/body.bin` and `public/body.webp` are the body. `node tools/body.mjs <path to a MakeHuman checkout>` makes them (needs ffmpeg).
+- `public/moves/*.webp` are still pictures, for lists and for phones without 3D. Run `node tools/stills.mjs` after changing a pose (needs Playwright).
+- The body is made from the base mesh and targets of [MakeHuman](https://github.com/makehumancommunity/makehuman), which are free to use (CC0).
+- The poses were made by hand and have not been checked by a trainer.
+
 ## Good to know
 
 - Photos and logs are lost if the browser data is cleared. Members should use **Settings, Create backup** now and then.
@@ -48,5 +67,6 @@ Set a monthly spending limit in the Anthropic Console too. That is the last guar
 
 - `src/logic/` training, food and goal rules, with no browser code
 - `src/screens/` one file per screen
+- `src/motion/` the 3D figure and its moves
 - `src/store.js`, `src/photos.js` what is saved on the phone
 - `server/`, `netlify/functions/` the photo check

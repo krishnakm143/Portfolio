@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from "react";
 import {update, useSaveFailed, useStore, useToday} from "./store.js";
 import {reviewCalories} from "./logic/nutrition.js";
+import {reviewPlan, tunePlan} from "./logic/tune.js";
 import {useTimerEnd} from "./timer.js";
 import {completeSet} from "./workout.js";
 import Setup from "./screens/Setup.jsx";
@@ -10,6 +11,7 @@ import Photos from "./screens/Photos.jsx";
 import Progress from "./screens/Progress.jsx";
 import Settings from "./screens/Settings.jsx";
 import RestTimer from "./ui/RestTimer.jsx";
+import TabIcon from "./ui/TabIcon.jsx";
 
 const TABS = [
   {path: "today", label: "Today", Screen: Today},
@@ -46,6 +48,11 @@ export default function App() {
     update(now => ({...now, calories: {kcal, setOn: today, history: [...now.calories.history, {date: today, kcal, delta, why}]}}));
   }, [state, today]);
 
+  // Once a week the plan improves itself from the workouts that were logged.
+  useEffect(() => {
+    if (state.profile && reviewPlan(state, today)) update(now => tunePlan(now, today));
+  }, [state, today]);
+
   useTimerEnd(useCallback(timer => {
     if (timer.kind === "hold") completeSet(timer.itemIndex, timer.setIndex);
   }, []));
@@ -55,14 +62,14 @@ export default function App() {
   const tab = TABS.find(item => item.path === route);
   const Screen = tab?.Screen ?? (route === "settings" ? Settings : Today);
   return (
-    <div className="app">
+    <div className="app" data-tab={tab?.path}>
       {saveFailed && <p className="banner" role="alert">Your data is not being saved. Free up space on your phone, or take a backup in Settings.</p>}
-      <main><Screen state={state} today={today} /></main>
+      <main key={route} className="page"><Screen state={state} today={today} /></main>
       <div className="dock">
         <RestTimer />
         <nav aria-label="Main">
           {TABS.map(({path, label}) => (
-            <a key={path} href={`#/${path}`} aria-current={path === (tab?.path ?? (Screen === Today ? "today" : "")) ? "page" : undefined}>{label}</a>
+            <a key={path} href={`#/${path}`} aria-current={path === (tab?.path ?? (Screen === Today ? "today" : "")) ? "page" : undefined}><TabIcon name={path} />{label}</a>
           ))}
         </nav>
       </div>

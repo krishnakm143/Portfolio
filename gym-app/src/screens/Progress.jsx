@@ -1,12 +1,15 @@
 import {useState} from "react";
 import Field from "../ui/Field.jsx";
+import {BodyMap} from "../ui/FormView.jsx";
 import LineChart from "../ui/LineChart.jsx";
 import {exercise} from "../logic/exercises.js";
 import {eta, trend} from "../logic/goal.js";
 import {bests, liftSeries} from "../logic/records.js";
+import {levelsOf, weekLoad} from "../logic/muscles.js";
 import {streak} from "../logic/streak.js";
+import {nextCheckOn, tellChange, undoTune} from "../logic/tune.js";
 import {num} from "../logic/validate.js";
-import {showDay, showLongDay, showNumber, showTarget, signed, UNITS} from "../format.js";
+import {showDay, showLongDay, showNumber, showTarget, signed, UNITS, WORKING} from "../format.js";
 import {update} from "../store.js";
 
 function WeightForm({state, today}) {
@@ -46,6 +49,51 @@ function Goal({state, today}) {
   );
 }
 
+const GOOD_WEEK = 10;
+
+function Week({state, today}) {
+  const load = weekLoad(state.sessions, today);
+  const list = Object.keys(WORKING).map(muscle => ({muscle, sets: load[muscle] ?? 0})).sort((a, b) => b.sets - a.sets);
+  const trained = list.filter(({sets}) => sets > 0);
+  return (
+    <section className="muscles">
+      <h2>Muscles in the last 7 days</h2>
+      <div className="muscle-map">
+        <BodyMap levels={levelsOf(load, GOOD_WEEK)} label={trained.length ? `Trained: ${trained.map(({muscle}) => WORKING[muscle]).join(", ")}` : "No muscle trained yet"} />
+        <ul>
+          {list.map(({muscle, sets}) => (
+            <li key={muscle} data-none={sets === 0 || undefined}><span>{WORKING[muscle]}</span><b>{showNumber(sets)}</b><i><i style={{transform: `scaleX(${Math.min(1, sets / GOOD_WEEK)})`}} /></i></li>
+          ))}
+        </ul>
+      </div>
+      <p className="hint">Numbers are sets. A helper muscle counts half. About {GOOD_WEEK} sets a week is a good goal for each muscle.</p>
+    </section>
+  );
+}
+
+function Checks({state, today}) {
+  const {on, log} = state.tuning;
+  const next = nextCheckOn(state);
+  return (
+    <section>
+      <h2>Weekly plan check</h2>
+      <p>{!on ? "Turned off. You can turn it on in Settings." : next <= today ? "The app will check your plan after your next workouts." : <>Next check on <b>{showDay(next)}</b>. The app reads your workouts and improves your plan.</>}</p>
+      {log.length > 0 && (
+        <ul className="checks">
+          {log.slice(-6).reverse().map((entry, index) => (
+            <li key={entry.date}>
+              <b>{showDay(entry.date)}</b>
+              {entry.changes.length === 0 ? <p>Your plan is working. Nothing changed.</p> : entry.changes.map(change => <p key={`${change.kind}-${change.items[0].exerciseId}`}>{entry.undone ? <s>{tellChange(change)}</s> : tellChange(change)}<small>{change.why}</small></p>)}
+              {entry.undone && <small>You undid this.</small>}
+              {index === 0 && entry.changes.length > 0 && !entry.undone && <button type="button" className="link" onClick={() => update(now => undoTune(now, entry.date))}>Undo these changes</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function Progress({state, today}) {
   const {points, kgPerWeek} = trend(state.weights, today);
   const {weeks, thisWeek} = streak(state.sessions, state.profile.daysPerWeek, today);
@@ -60,6 +108,9 @@ export default function Progress({state, today}) {
       <header className="top"><h1>Progress</h1></header>
       <Goal state={state} today={today} />
       <p>{weeks > 0 ? <>Target reached <b>{weeks} {weeks === 1 ? "week" : "weeks"}</b> in a row. </> : null}{thisWeek} of {state.profile.daysPerWeek} workouts this week.</p>
+
+      <Week state={state} today={today} />
+      <Checks state={state} today={today} />
 
       <section>
         <h2>Weight</h2>

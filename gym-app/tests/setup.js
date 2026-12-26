@@ -6,6 +6,8 @@ if (typeof window !== "undefined") {
   window.scrollTo = () => Promise.resolve();
   URL.createObjectURL ??= () => "blob:test";
   URL.revokeObjectURL ??= () => {};
+  // jsdom cannot draw.
+  HTMLCanvasElement.prototype.getContext = () => null;
   // jsdom has no modal support.
   HTMLDialogElement.prototype.showModal ??= function () {
     this.open = true;

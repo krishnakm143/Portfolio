@@ -27,9 +27,9 @@ const SETS = {new: {big: 3, small: 2}, some: {big: 3, small: 3}, regular: {big: 
 const REPS = {strength: {big: 5, small: 8}, muscle: {big: 10, small: 10}, fat_loss: {big: 12, small: 12}};
 const SECONDS = {new: 20, some: 30, regular: 45};
 const REST = {strength: 180, muscle: 90, fat_loss: 60};
-const MAX_SETS = 5;
+export const MAX_SETS = 5;
 
-function tooMuch(item, profile) {
+export function tooMuch(item, profile) {
   if (item.kind === "barbell" && estimatedStart(item, profile) < 20) return true;
   return Boolean(item.hard) && profile.experience === "new";
 }
@@ -46,7 +46,7 @@ function pick(slot, used, profile) {
     ?? fitting[0] ?? free[0];
 }
 
-const isBig = item => COMPOUND.includes(item.pattern) && !item.small;
+export const isBig = item => COMPOUND.includes(item.pattern) && !item.small;
 const rank = item => isBig(item) ? 0 : item.pattern === "core" ? 2 : 1;
 
 // Also for swaps: a held plank and a counted crunch need different numbers.

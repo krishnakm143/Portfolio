@@ -15,6 +15,11 @@ export function clock(seconds) {
 
 export const GOALS = {fat_loss: "Fat loss", muscle: "Muscle", strength: "Strength"};
 export const MUSCLES = {chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", core: "Core", waist: "Waist"};
+// The muscles as the 3D figure shows them.
+export const WORKING = {
+  quads: "Front thighs", hams: "Back thighs", glutes: "Glutes", calves: "Calves", chest: "Chest", back: "Back",
+  shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps", abs: "Stomach"
+};
 export const POSES = {front: "Front", side: "Side", back: "Back"};
 export const UNITS = {kg: "kg", reps: "reps", sec: "sec"};
 

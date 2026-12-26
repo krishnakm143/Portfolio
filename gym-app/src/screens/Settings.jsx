@@ -4,6 +4,7 @@ import Field from "../ui/Field.jsx";
 import Setup from "./Setup.jsx";
 import {download, makeBackup, readBackup, restoreBackup} from "../backup.js";
 import {targets} from "../logic/nutrition.js";
+import {nextCheckOn} from "../logic/tune.js";
 import {GOALS, showDay, showNumber} from "../format.js";
 import {clearPhotos} from "../photos.js";
 import {EMPTY, update} from "../store.js";
@@ -96,6 +97,13 @@ export default function Settings({state, today}) {
         {profile.condition && (
           <label className="check"><input type="checkbox" checked={profile.doctorOk} onChange={setDoctor} /> My doctor said yes to exercise and diet</label>
         )}
+      </section>
+
+      <section>
+        <h2>Weekly plan check</h2>
+        <p>Every week the app reads your workouts and improves your plan: a set more where you are strong, a set less where it is too much, a new exercise where you are stuck. You can undo every change.</p>
+        <label className="check switch"><input type="checkbox" role="switch" checked={state.tuning.on} onChange={event => { const on = event.target.checked; update(now => ({...now, tuning: {...now.tuning, on}})); }} /> Improve my plan every week</label>
+        {state.tuning.on && <p className="hint">Next check: {nextCheckOn(state) <= today ? "after your next workouts" : showDay(nextCheckOn(state))}</p>}
       </section>
 
       {profile.age >= 18 && (

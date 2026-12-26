@@ -29,7 +29,7 @@ export async function readBackup(file) {
   try {
     json = JSON.parse(await file.text());
   } catch {
-    return {ok: false, error: "This file is not an Next Rep backup."};
+    return {ok: false, error: "This file is not a Next Rep backup."};
   }
   return checkBackup(json);
 }

@@ -1,22 +1,12 @@
 import {useMemo, useState} from "react";
 import Field from "../ui/Field.jsx";
+import Ring from "../ui/Ring.jsx";
 import {addDays} from "../logic/dates.js";
 import {FOODS, searchFoods} from "../logic/foods.js";
 import {targets} from "../logic/nutrition.js";
 import {num} from "../logic/validate.js";
 import {showDay, showNumber, signed} from "../format.js";
 import {newId, update} from "../store.js";
-
-function Meter({label, now, goal, unit}) {
-  const left = goal - now;
-  return (
-    <div className="meter">
-      <p><span>{label}</span> <b>{showNumber(now)}</b> / {showNumber(goal)} {unit}</p>
-      <div className="track"><i data-over={left < 0 || undefined} style={{width: `${Math.min(100, (now / goal) * 100)}%`}} /></div>
-      <small>{left >= 0 ? `${showNumber(left)} ${unit} left` : `${showNumber(-left)} ${unit} over`}</small>
-    </div>
-  );
-}
 
 function Custom({onAdd}) {
   const [draft, setDraft] = useState({name: "", kcal: "", protein: ""});
@@ -95,9 +85,9 @@ export default function Food({state, today}) {
           <button type="button" className="step" aria-label="Next day" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}>›</button>
         </div>
       </header>
-      <div className="meters">
-        <Meter label="Calories" now={sum("kcal")} goal={kcalGoal} unit="kcal" />
-        <Meter label="Protein" now={sum("protein")} goal={goal.protein} unit="g" />
+      <div className="rings">
+        <Ring show={showNumber} label="Calories" now={sum("kcal")} goal={kcalGoal} unit="kcal" />
+        <Ring show={showNumber} label="Protein" now={sum("protein")} goal={goal.protein} unit="g" />
       </div>
       {last && <p className="note">Target changed by {signed(last.delta)} kcal on {showDay(last.date)}. {last.why}</p>}
       {goal.note && <p className="note">{goal.note}</p>}

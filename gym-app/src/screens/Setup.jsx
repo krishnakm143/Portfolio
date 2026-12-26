@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import Field, {Choice} from "../ui/Field.jsx";
+import {FormLoop, FormThumb} from "../ui/FormView.jsx";
 import {checkProfile, num} from "../logic/validate.js";
 import {buildPlan, canBeLiftGoal} from "../logic/plan.js";
 import {exercise} from "../logic/exercises.js";
@@ -74,6 +75,7 @@ function Summary({profile, plan, today, onStart, onBack}) {
         {plan.days.map((day, index) => (
           <li key={index}>
             <h2>{day.name}</h2>
+            <div className="thumbs">{day.items.map(item => <FormThumb key={item.exerciseId} id={item.exerciseId} />)}</div>
             <p>{day.items.map(item => exercise(item.exerciseId).name).join(", ")}</p>
           </li>
         ))}
@@ -133,6 +135,8 @@ export default function Setup({today, initial, onDone}) {
       plan,
       nextDay: 0,
       active: null,
+      // The old checks belong to the old plan.
+      tuning: {...state.tuning, checkedOn: today, log: []},
       weights: [...state.weights.filter(item => item.date !== today), {date: today, kg: profile.startKg}],
       calories: {kcal, setOn: today, history: state.calories.history}
     }));
@@ -147,14 +151,18 @@ export default function Setup({today, initial, onDone}) {
 
   return (
     <form className="setup" ref={form} onSubmit={next} noValidate>
-      <p className="steps">Step {step + 1} of {STEPS.length}</p>
+      <div className="steps">
+        <p>Step {step + 1} of {STEPS.length}</p>
+        <div className="segments" aria-hidden="true">{STEPS.map((item, at) => <i key={item.title}><i style={{transform: `scaleX(${Number(at <= step)})`}} /></i>)}</div>
+      </div>
       <h1 tabIndex={-1}>{STEPS[step].title}</h1>
 
+      {step === 0 && !initial && <FormLoop id="deadlift" />}
       {step === 0 && (
         <Choice legend="Goal" value={draft.goal} error={errors.goal} onChange={goal => set({goal, liftGoal: null, goalKg: ""})} options={[
-          {value: "fat_loss", label: "Fat loss", note: "Lose weight and keep your strength"},
-          {value: "muscle", label: "Muscle", note: "Gain size and weight"},
-          {value: "strength", label: "Strength", note: "Lift heavier"}
+          {value: "fat_loss", label: "Fat loss", note: "Lose weight and keep your strength", image: "reverse-lunge"},
+          {value: "muscle", label: "Muscle", note: "Gain size and weight", image: "dumbbell-curl"},
+          {value: "strength", label: "Strength", note: "Lift heavier", image: "barbell-squat"}
         ]} />
       )}
 
@@ -187,9 +195,9 @@ export default function Setup({today, initial, onDone}) {
           <Choice legend="Days a week" value={draft.daysPerWeek} error={errors.daysPerWeek} columns={5} onChange={daysPerWeek => set({daysPerWeek})}
             options={[2, 3, 4, 5, 6].map(value => ({value, label: String(value)}))} />
           <Choice legend="Equipment" value={draft.equipment} error={errors.equipment} onChange={equipment => set({equipment, liftGoal: null})} options={[
-            {value: "gym", label: "Full gym", note: "Barbells, machines, dumbbells"},
-            {value: "dumbbells", label: "Dumbbells only", note: "Home or small gym"},
-            {value: "none", label: "Nothing", note: "Just your body weight"}
+            {value: "gym", label: "Full gym", note: "Barbells, machines, dumbbells", image: "cable-row"},
+            {value: "dumbbells", label: "Dumbbells only", note: "Home or small gym", image: "dumbbell-shoulder-press"},
+            {value: "none", label: "Nothing", note: "Just your body weight", image: "push-up"}
           ]} />
           {lifts.length > 0 && (
             <>

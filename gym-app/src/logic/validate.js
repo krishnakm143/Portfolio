@@ -159,6 +159,16 @@ const isCheckin = value => isObject(value) && isId(value.id) && isDayKey(value.d
 
 const isSettings = value => isObject(value) && isText(value.accessCode, 200) && orNull(value.consentOn, isDayKey);
 
+const isTuneItem = item => isObject(item) && isWhole(item.day, 0, 6) && isOneOf(item.exerciseId, EXERCISE_IDS)
+  && (item.sets === undefined || isWhole(item.sets, 1, 10));
+
+const isTuneChange = change => isObject(change) && isOneOf(change.kind, ["add", "cut", "swap"]) && isText(change.why, 300)
+  && change.items?.length > 0 && isList(change.items, 40, isTuneItem) && (change.kind !== "swap" || (isOneOf(change.to, EXERCISE_IDS) && change.items.every(({sets}) => sets > 0)));
+
+const isTuning = value => isObject(value) && isBool(value.on) && orNull(value.checkedOn, isDayKey)
+  && isList(value.log, 1000, item => isObject(item) && isDayKey(item.date) && isBool(item.seen) && isBool(item.undone) && isList(item.changes, 5, isTuneChange))
+  && noRepeats(value.log.map(({date}) => date));
+
 const STATE_CHECKS = {
   profile: isProfile,
   plan: isPlan,
@@ -169,6 +179,7 @@ const STATE_CHECKS = {
   food: isFood,
   calories: isCalories,
   checkins: value => isList(value, 1000, isCheckin) && noRepeats(value.map(({id}) => id)),
+  tuning: isTuning,
   settings: isSettings
 };
 
@@ -185,9 +196,11 @@ const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
 const refuse = error => ({ok: false, error});
 
 export function checkBackup(json) {
-  if (!isObject(json) || json.app !== "next-rep") return refuse("This file is not an Next Rep backup.");
+  if (!isObject(json) || json.app !== "next-rep") return refuse("This file is not a Next Rep backup.");
   if (isNumber(json.version, 2, Infinity)) return refuse("This backup is from a newer version of the app. Update the app first.");
-  const {state, photos} = json;
+  // Backups from before the weekly plan check have no record of it.
+  const state = isObject(json.state) ? {tuning: {on: true, checkedOn: null, log: []}, ...json.state} : json.state;
+  const {photos} = json;
   const broken = refuse("The backup file is damaged or incomplete. Your data on this phone has not changed.");
   if (json.version !== 1 || !isObject(state) || state.version !== 1) return broken;
   if (!Object.entries(STATE_CHECKS).every(([key, check]) => check(state[key]))) return broken;

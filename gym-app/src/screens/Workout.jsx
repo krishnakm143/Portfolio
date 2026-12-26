@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
-import Barbell, {Dumbbell, platesText} from "../ui/Barbell.jsx";
+import Barbell, {platesText} from "../ui/Barbell.jsx";
 import Dialog from "../ui/Dialog.jsx";
+import FormView, {FormThumb} from "../ui/FormView.jsx";
 import Stepper from "../ui/Stepper.jsx";
 import {candidates, exercise} from "../logic/exercises.js";
 import {planItem} from "../logic/plan.js";
@@ -51,8 +52,9 @@ function Swap({state, itemIndex, onClose}) {
           <legend className="hidden">Exercise</legend>
           <div className="choice-list">
             {options.map(({id, name: label, cue}) => (
-              <label key={id}>
+              <label key={id} className="with-thumb">
                 <input type="radio" name="swap" checked={picked === id} onChange={() => setPicked(id)} />
+                <FormThumb id={id} />
                 <span><b>{label}</b><small>{cue}</small></span>
               </label>
             ))}
@@ -68,7 +70,7 @@ function Swap({state, itemIndex, onClose}) {
   );
 }
 
-function Lift({state, item, itemIndex, onSwap}) {
+function Lift({state, item, itemIndex, onSwap, children}) {
   const move = exercise(item.exerciseId);
   const [picked, setPicked] = useState(null);
   const started = item.sets.some(set => set.done);
@@ -76,6 +78,7 @@ function Lift({state, item, itemIndex, onSwap}) {
   const set = picked === null ? null : item.sets[picked];
   const {why} = prescribe({exerciseId: item.exerciseId, sets: item.target.sets, reps: item.target.reps, rest: item.rest}, state.sessions, state.profile, state.active.date);
   const timed = move.kind === "timed";
+  const waiting = item.sets.findIndex(({done}) => !done);
 
   function tap(index) {
     setPicked(index);
@@ -86,21 +89,24 @@ function Lift({state, item, itemIndex, onSwap}) {
 
   return (
     <section className="lift">
-      {move.kind === "barbell" && <Barbell kg={open.weight} />}
-      {move.kind === "dumbbell" && <Dumbbell />}
-      <h1>{move.name}</h1>
+      <div>
+        <h1>{move.name}</h1>
+        <p className="target">{item.sets.length} sets of {timed ? `${item.target.reps} sec` : item.target.reps}{open.weight !== null && <>, <b>{showNumber(open.weight)} kg</b></>}</p>
+      </div>
+      <FormView id={item.exerciseId} />
       <p className="cue">{move.cue}</p>
       {open.weight === null ? <p className="big">{showTarget(move.kind, open)}</p> : (
         <>
           <Stepper label="Weight" value={showNumber(open.weight)} unit={move.kind === "dumbbell" ? "kg in each hand" : "kg"} less="Less weight" more="More weight"
             min={-1} onStep={direction => changeWeight(itemIndex, direction)} />
+          {move.kind === "barbell" && <Barbell kg={open.weight} />}
           {move.kind === "barbell" && <p className="big-note">{platesText(open.weight)}</p>}
         </>
       )}
       <p className="why-line">{why}</p>
       <div className="sets" role="group" aria-label="Sets">
         {item.sets.map(({reps, done}, index) => (
-          <button key={index} type="button" className="set" aria-pressed={done} data-picked={picked === index || undefined}
+          <button key={index} type="button" className="set" aria-pressed={done} data-picked={picked === index || undefined} data-next={waiting === index || undefined}
             aria-label={`Set ${index + 1}, ${reps} ${timed ? "sec" : "reps"}${done ? ", done" : ""}`} onClick={() => tap(index)}>
             <b>{reps}</b>
           </button>
@@ -112,8 +118,12 @@ function Lift({state, item, itemIndex, onSwap}) {
           <button type="button" className="link" onClick={() => { changeSet(itemIndex, picked, {done: false, reps: item.target.reps}); setPicked(null); stopTimer(); }}>Reopen set {picked + 1}</button>
         </div>
       ) : (
-        <p className="hint">{timed ? "Tap a set to start its timer." : "Tap a set's number when you finish it. If you did fewer reps, change the number after."}</p>
+        <p className="hint">{timed ? "Get into position, then start the timer." : "Tap the button when you finish a set. If you did fewer reps, change the number after."}</p>
       )}
+      <div className="actions sticky">
+        {waiting >= 0 && <button type="button" className="primary" onClick={() => tap(waiting)}>{timed ? `Start set ${waiting + 1}, ${item.sets[waiting].reps} sec` : `Set ${waiting + 1} done`}</button>}
+        {children}
+      </div>
       {!started && <button type="button" className="link" onClick={onSwap}>Machine busy? Change exercise</button>}
     </section>
   );
@@ -148,17 +158,22 @@ export default function Workout({state}) {
 
   return (
     <div className="workout" ref={top}>
-      <p className="steps">{active.dayName}, exercise {index + 1} of {active.items.length}</p>
-      <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} onSwap={() => setDialog("swap")} />
-      <div className="actions">
+      <div className="steps">
+        <p>{active.dayName}, exercise {index + 1} of {active.items.length}</p>
+        <div className="segments" aria-hidden="true">
+          {active.items.map((other, at) => <i key={other.exerciseId} data-now={at === index || undefined}><i style={{transform: `scaleX(${other.sets.filter(set => set.done).length / other.sets.length})`}} /></i>)}
+        </div>
+      </div>
+      <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} onSwap={() => setDialog("swap")}>
         {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => setCurrent(next)}>Next: {exercise(active.items[next].exerciseId).name}</button>}
         {left === 0 && <button type="button" className="primary" onClick={finish}>Finish workout</button>}
-      </div>
+      </Lift>
       <h2>Today's list</h2>
       <ol className="moves pick">
         {active.items.map((other, at) => (
           <li key={other.exerciseId}>
             <button type="button" aria-current={at === index ? "step" : undefined} onClick={() => setCurrent(at)}>
+              <FormThumb id={other.exerciseId} />
               <span>{exercise(other.exerciseId).name}</span>
               <b>{other.sets.filter(set => set.done).length} / {other.sets.length}</b>
             </button>

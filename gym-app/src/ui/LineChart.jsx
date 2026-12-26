@@ -69,7 +69,7 @@ export default function LineChart({title, line, dots = [], goal = null, unit}) {
           </g>
         )}
         {dots.map(dot => <circle key={dot.date} className="dot" cx={x(dot.date)} cy={y(dot.value)} r="2.5" />)}
-        <polyline className="line" points={line.map(item => `${x(item.date)},${y(item.value)}`).join(" ")} />
+        <polyline className="line" pathLength="1" points={line.map(item => `${x(item.date)},${y(item.value)}`).join(" ")} />
         <text x={LEFT} y={H - 8}>{showDay(start)}</text>
         {line.length > 1 && <text x={W - RIGHT} y={H - 8} textAnchor="end">{showDay(last.date)}</text>}
         {point && <line className="cross" x1={x(point.date)} x2={x(point.date)} y1={TOP} y2={H - BOTTOM} />}

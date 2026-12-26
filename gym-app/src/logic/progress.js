@@ -24,7 +24,7 @@ export function startingWeight(item, profile) {
 }
 
 // What happened to one exercise in one workout, or null when no set of it was done.
-function attempt(session, id, weighted) {
+export function attempt(session, id, weighted) {
   const item = session.items.find(entry => entry.exerciseId === id && entry.sets.some(set => set.done));
   if (!item) return null;
   const {target} = item;
