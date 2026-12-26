@@ -19,13 +19,14 @@ function changeCheckin(id, change) {
 
 function Suggestion({state, checkin}) {
   const {muscle, sets, why} = checkin.result.suggestion;
+  const muscleName = MUSCLES[muscle].toLowerCase();
   const {plan, changed} = addSets(state.plan, muscle, sets);
-  if (checkin.applied) return <p className="note">Extra {MUSCLES[muscle].toLowerCase()} sets added to your plan.</p>;
+  if (checkin.applied) return <p className="note">Extra sets for {muscleName} added to your plan.</p>;
   if (checkin.declined) return null;
   if (changed.length === 0) return null;
   return (
     <div className="suggest">
-      <h3>Next week: {sets} extra {MUSCLES[muscle].toLowerCase()} set{sets > 1 && "s"}</h3>
+      <h3>Next week: {sets} extra set{sets > 1 && "s"} for {muscleName}</h3>
       <p>{why} They will be added to {changed.map(id => exercise(id).name).join(" and ")}.</p>
       <div className="actions">
         <button type="button" className="primary" onClick={() => { update(now => ({...now, plan})); changeCheckin(checkin.id, {applied: true}); }}>Add to plan</button>

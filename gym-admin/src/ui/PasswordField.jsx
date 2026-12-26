@@ -7,7 +7,7 @@ export function PasswordField({what = "Password", ...props}) {
     <div className="password">
       <Field type={shown ? "text" : "password"} maxLength={200} autoCapitalize="none" autoCorrect="off" spellCheck="false" {...props} />
       <button type="button" className="text-button" aria-pressed={shown}
-        onClick={() => setShown(!shown)}>{what} {shown ? "chhupayein" : "dikhayein"}</button>
+        onClick={() => setShown(!shown)}>{shown ? "Hide" : "Show"} {what.toLowerCase()}</button>
     </div>
   );
 }

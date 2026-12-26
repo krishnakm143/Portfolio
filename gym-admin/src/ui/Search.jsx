@@ -5,7 +5,7 @@ export function Search({value, onSearch, label, placeholder}) {
   const [text, setText] = useState(value);
   const sent = useRef(value);
 
-  // Another way of changing the search (back button, "Filter hatayein") also changes the box.
+  // Another way of changing the search (back button, "Clear filters") also changes the box.
   useEffect(() => {
     if (value !== sent.current) {
       sent.current = value;
