@@ -5,8 +5,8 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "Internet nahi chal raha. Likha hua yahin hai, net aate hi phir koshish karein.";
-const BROKEN = "Server se jawab nahi aaya. Thodi der mein phir koshish karein.";
+const OFFLINE = "No internet. What you typed is still here. Try again when you are back online.";
+const BROKEN = "The server did not answer. Try again in a little while.";
 // A wrong password also answers 401; only the other calls mean the session has ended.
 const LOGIN_CALLS = new Set(["/api/login", "/api/logout", "/api/setup", "/api/session"]);
 

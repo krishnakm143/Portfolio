@@ -35,10 +35,10 @@ export default function Settings({state, today}) {
   async function save() {
     setBusy(true);
     try {
-      download(await makeBackup(today), `agla-rep-${today}.json`);
-      say("Backup file ban gayi. Ise Drive ya kisi safe jagah rakho.");
+      download(await makeBackup(today), `next-rep-${today}.json`);
+      say("Backup file created. Keep it in Drive or another safe place.");
     } catch {
-      fail("Backup nahi ban paya. Phone mein jagah dekho aur phir try karo.");
+      fail("The backup was not created. Check the space on your phone and try again.");
     }
     setBusy(false);
   }
@@ -57,9 +57,9 @@ export default function Settings({state, today}) {
     try {
       await restoreBackup(backup);
       stopTimer();
-      say("Backup wapas aa gaya.");
+      say("Backup restored.");
     } catch {
-      fail("Backup wapas nahi aaya. Tumhare workout, weight aur khane ka data waisa hi hai.");
+      fail("The backup was not restored. Your workouts, weight and food have not changed.");
     }
     setBackup(null);
     setBusy(false);
@@ -68,10 +68,10 @@ export default function Settings({state, today}) {
   function saveCode(event) {
     event.preventDefault();
     const text = code.trim();
-    if (text && !/^[!-~]{8,}$/.test(text)) return setCodeError("Poora code waise hi likho jaise mila tha, bina space ke.");
+    if (text && !/^[!-~]{8,}$/.test(text)) return setCodeError("Type the full code exactly as you got it, without spaces.");
     setCodeError(null);
     update(now => ({...now, settings: {...now.settings, accessCode: text}}));
-    say(text ? "Access code save ho gaya." : "Access code hat gaya.");
+    say(text ? "Access code saved." : "Access code removed.");
   }
 
   function setDoctor(event) {
@@ -90,11 +90,11 @@ export default function Settings({state, today}) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <section>
-        <h2>Goal aur plan</h2>
-        <p>{GOALS[profile.goal]}, hafte mein {profile.daysPerWeek} din, roz {showNumber(calories.kcal)} kcal.</p>
-        <button type="button" onClick={() => setEditing(true)}>Goal ya plan badlo</button>
+        <h2>Goal and plan</h2>
+        <p>{GOALS[profile.goal]}, {profile.daysPerWeek} days a week, {showNumber(calories.kcal)} kcal a day.</p>
+        <button type="button" onClick={() => setEditing(true)}>Change goal or plan</button>
         {profile.condition && (
-          <label className="check"><input type="checkbox" checked={profile.doctorOk} onChange={setDoctor} /> Doctor ne workout aur diet ke liye haan bola hai</label>
+          <label className="check"><input type="checkbox" checked={profile.doctorOk} onChange={setDoctor} /> My doctor said yes to exercise and diet</label>
         )}
       </section>
 
@@ -103,45 +103,45 @@ export default function Settings({state, today}) {
           <h2>AI photo check</h2>
           <form className="inline" onSubmit={saveCode} noValidate>
             <Field label="Access code" value={code} error={codeError} autoCapitalize="none" spellCheck={false} onChange={event => setCode(event.target.value)} />
-            <button>Code save karo</button>
+            <button>Save code</button>
           </form>
           {settings.consentOn && (
-            <p>Photo bhejne ki permission {showDay(settings.consentOn)} ko di thi. <button type="button" className="link" onClick={() => { update(now => ({...now, settings: {...now.settings, consentOn: null}})); say("Permission wapas le li. Agli baar pehle poochenge."); }}>Permission wapas lo</button></p>
+            <p>You gave permission to send photos on {showDay(settings.consentOn)} . <button type="button" className="link" onClick={() => { update(now => ({...now, settings: {...now.settings, consentOn: null}})); say("Permission removed. We will ask before the next check."); }}>Remove permission</button></p>
           )}
         </section>
       )}
 
       <section>
         <h2>Backup</h2>
-        <p>Sab data sirf isi phone mein hai. Phone badalne ya browser ka data saaf karne se pehle backup lo. File mein photos bhi hoti hain.</p>
+        <p>All your data is only on this phone. Take a backup before you change phones or clear your browser data. The file includes your photos.</p>
         <div className="actions">
-          <button type="button" className="primary" disabled={busy} onClick={save}>{busy ? "Ban raha hai" : "Backup lo"}</button>
-          <label className="button">Backup wapas lao<input type="file" accept="application/json,.json" className="hidden" onChange={choose} /></label>
+          <button type="button" className="primary" disabled={busy} onClick={save}>{busy ? "Creating" : "Create backup"}</button>
+          <label className="button">Restore backup<input type="file" accept="application/json,.json" className="hidden" onChange={choose} /></label>
         </div>
       </section>
 
       <section>
-        <h2>Data hatao</h2>
+        <h2>Delete data</h2>
         <div className="actions">
-          {state.checkins.length > 0 && <button type="button" className="danger" onClick={() => setDialog("photos")}>Saari photos hatao</button>}
-          <button type="button" className="danger" onClick={() => setDialog("all")}>Sab kuch hatao</button>
+          {state.checkins.length > 0 && <button type="button" className="danger" onClick={() => setDialog("photos")}>Delete all photos</button>}
+          <button type="button" className="danger" onClick={() => setDialog("all")}>Delete everything</button>
         </div>
       </section>
 
-      <p className="hint">Ye app general fitness ke liye hai, doctor ki salah ki jagah nahi. Dard, chakkar ya seene mein takleef ho to turant ruko aur doctor ko dikhao.</p>
+      <p className="hint">This app is for general fitness and does not replace a doctor. If you feel pain, dizziness or discomfort in your chest, stop at once and see a doctor.</p>
 
       {backup && (
-        <Dialog title="Backup wapas laayein?" onClose={() => setBackup(null)}>
-          <p>Backup mein {backup.state.sessions.length} workout, {backup.state.weights.length} weight aur {backup.photos.length} photos hain. Is phone ka abhi wala data iski jagah hat jayega.</p>
+        <Dialog title="Restore this backup?" onClose={() => setBackup(null)}>
+          <p>The backup has {backup.state.sessions.length} workouts, {backup.state.weights.length} weights and {backup.photos.length} photos. It will replace the data on this phone.</p>
           <div className="actions">
-            <button type="button" className="primary" disabled={busy} onClick={restore}>Backup wapas lao</button>
-            <button type="button" onClick={() => setBackup(null)}>Rehne do</button>
+            <button type="button" className="primary" disabled={busy} onClick={restore}>Restore backup</button>
+            <button type="button" onClick={() => setBackup(null)}>No thanks</button>
           </div>
         </Dialog>
       )}
       {dialog && (
-        <Dialog title={dialog === "all" ? "Sab kuch hatayein?" : "Saari photos hatayein?"} onClose={() => setDialog(null)}>
-          <p>{dialog === "all" ? "Workout, weight, khana, photos aur settings sab hat jayenge. Backup nahi hai to wapas nahi aayega." : `${state.checkins.length} check-in ki photos aur AI ke jawab hat jayenge. Workout aur weight rahega.`}</p>
+        <Dialog title={dialog === "all" ? "Delete everything?" : "Delete all photos?"} onClose={() => setDialog(null)}>
+          <p>{dialog === "all" ? "Your workouts, weight, food, photos and settings will all be deleted. Without a backup you cannot get them back." : `Photos and AI answers from ${state.checkins.length} ${state.checkins.length === 1 ? "check-in" : "check-ins"} will be deleted. Your workouts and weight will stay.`}</p>
           <div className="actions">
             <button type="button" className="danger" onClick={async () => {
               const all = dialog === "all";
@@ -149,14 +149,14 @@ export default function Settings({state, today}) {
               try {
                 await clearPhotos();
               } catch {
-                return fail("Photos nahi hati. Phir try karo.");
+                return fail("The photos were not deleted. Try again.");
               }
               if (all) stopTimer();
               update(now => all ? EMPTY : {...now, checkins: []});
               if (all) location.hash = "";
-              else say("Photos hat gayi.");
-            }}>{dialog === "all" ? "Haan, sab hatao" : "Haan, photos hatao"}</button>
-            <button type="button" onClick={() => setDialog(null)}>Rehne do</button>
+              else say("Photos deleted.");
+            }}>{dialog === "all" ? "Yes, delete everything" : "Yes, delete photos"}</button>
+            <button type="button" onClick={() => setDialog(null)}>No thanks</button>
           </div>
         </Dialog>
       )}

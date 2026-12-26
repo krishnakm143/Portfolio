@@ -10,7 +10,7 @@ export function ReasonDialog({title, path, action, done, children, onClose}) {
   const say = useNotice();
   const form = useForm({
     initial: {reason: ""},
-    check: values => ({reason: values.reason.trim() ? "" : "Wajah likhein, jaise: galat rakam."}),
+    check: values => ({reason: values.reason.trim() ? "" : "Enter a reason, for example: wrong amount."}),
     send: values => post(path, {reason: values.reason.trim()}),
     done(answer) {
       onClose();
@@ -22,11 +22,11 @@ export function ReasonDialog({title, path, action, done, children, onClose}) {
     <Dialog title={title} onClose={onClose} dirty={form.dirty}>
       <form ref={form.formRef} onSubmit={form.submit} noValidate>
         {children}
-        <Field form={form} name="reason" label="Wajah" maxLength={200} />
+        <Field form={form} name="reason" label="Reason" maxLength={200} />
         <Problem form={form} />
         <div className="buttons dialog-foot">
-          <Button onClick={onClose}>Rehne dein</Button>
-          <Button type="submit" look="danger" busy={form.busy} busyText="Cancel ho raha hai">{action}</Button>
+          <Button onClick={onClose}>Keep it</Button>
+          <Button type="submit" look="danger" busy={form.busy} busyText="Cancelling">{action}</Button>
         </div>
       </form>
     </Dialog>

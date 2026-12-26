@@ -45,8 +45,8 @@ function Swap({state, itemIndex, onClose}) {
   }
 
   return (
-    <Dialog title={`${name} ki jagah`} onClose={onClose}>
-      {options.length === 0 ? <p>Tumhare saaman se iska koi aur option nahi hai.</p> : (
+    <Dialog title={`Replace ${name}`} onClose={onClose}>
+      {options.length === 0 ? <p>There is no other option for this with your equipment.</p> : (
         <fieldset className="choice">
           <legend className="hidden">Exercise</legend>
           <div className="choice-list">
@@ -60,9 +60,9 @@ function Swap({state, itemIndex, onClose}) {
         </fieldset>
       )}
       <div className="actions">
-        {options.length > 0 && <button type="button" className="primary" onClick={() => swap(false)}>Sirf aaj badlo</button>}
-        {options.length > 0 && <button type="button" onClick={() => swap(true)}>Hamesha ke liye badlo</button>}
-        <button type="button" onClick={onClose}>Rehne do</button>
+        {options.length > 0 && <button type="button" className="primary" onClick={() => swap(false)}>Change for today</button>}
+        {options.length > 0 && <button type="button" onClick={() => swap(true)}>Change for good</button>}
+        <button type="button" onClick={onClose}>No thanks</button>
       </div>
     </Dialog>
   );
@@ -92,7 +92,7 @@ function Lift({state, item, itemIndex, onSwap}) {
       <p className="cue">{move.cue}</p>
       {open.weight === null ? <p className="big">{showTarget(move.kind, open)}</p> : (
         <>
-          <Stepper label="Weight" value={showNumber(open.weight)} unit={move.kind === "dumbbell" ? "kg ek haath mein" : "kg"} less="Weight kam karo" more="Weight badhao"
+          <Stepper label="Weight" value={showNumber(open.weight)} unit={move.kind === "dumbbell" ? "kg in each hand" : "kg"} less="Less weight" more="More weight"
             min={-1} onStep={direction => changeWeight(itemIndex, direction)} />
           {move.kind === "barbell" && <p className="big-note">{platesText(open.weight)}</p>}
         </>
@@ -101,20 +101,20 @@ function Lift({state, item, itemIndex, onSwap}) {
       <div className="sets" role="group" aria-label="Sets">
         {item.sets.map(({reps, done}, index) => (
           <button key={index} type="button" className="set" aria-pressed={done} data-picked={picked === index || undefined}
-            aria-label={`Set ${index + 1}, ${reps} ${timed ? "sec" : "reps"}${done ? ", ho gaya" : ""}`} onClick={() => tap(index)}>
+            aria-label={`Set ${index + 1}, ${reps} ${timed ? "sec" : "reps"}${done ? ", done" : ""}`} onClick={() => tap(index)}>
             <b>{reps}</b>
           </button>
         ))}
       </div>
       {set?.done ? (
         <div className="fix">
-          <Stepper label={`Set ${picked + 1} mein kitne hue`} value={set.reps} unit={timed ? "sec hue" : "reps hue"} less="Ek kam" more="Ek zyada" onStep={direction => changeSet(itemIndex, picked, {reps: Math.max(0, set.reps + direction * (timed ? 5 : 1))})} />
-          <button type="button" className="link" onClick={() => { changeSet(itemIndex, picked, {done: false, reps: item.target.reps}); setPicked(null); stopTimer(); }}>Set {picked + 1} wapas kholo</button>
+          <Stepper label={`How many in set ${picked + 1}?`} value={set.reps} unit={timed ? "sec done" : "reps done"} less="One less" more="One more" onStep={direction => changeSet(itemIndex, picked, {reps: Math.max(0, set.reps + direction * (timed ? 5 : 1))})} />
+          <button type="button" className="link" onClick={() => { changeSet(itemIndex, picked, {done: false, reps: item.target.reps}); setPicked(null); stopTimer(); }}>Reopen set {picked + 1}</button>
         </div>
       ) : (
-        <p className="hint">{timed ? "Set par tap karo, timer chalega." : "Set poora hone par uske number par tap karo. Kam reps hue to baad mein number badal lo."}</p>
+        <p className="hint">{timed ? "Tap a set to start its timer." : "Tap a set's number when you finish it. If you did fewer reps, change the number after."}</p>
       )}
-      {!started && <button type="button" className="link" onClick={onSwap}>Machine khaali nahi? Exercise badlo</button>}
+      {!started && <button type="button" className="link" onClick={onSwap}>Machine busy? Change exercise</button>}
     </section>
   );
 }
@@ -148,13 +148,13 @@ export default function Workout({state}) {
 
   return (
     <div className="workout" ref={top}>
-      <p className="steps">{active.dayName}, exercise {index + 1} / {active.items.length}</p>
+      <p className="steps">{active.dayName}, exercise {index + 1} of {active.items.length}</p>
       <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} onSwap={() => setDialog("swap")} />
       <div className="actions">
-        {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => setCurrent(next)}>Agla: {exercise(active.items[next].exerciseId).name}</button>}
-        {left === 0 && <button type="button" className="primary" onClick={finish}>Workout khatam karo</button>}
+        {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => setCurrent(next)}>Next: {exercise(active.items[next].exerciseId).name}</button>}
+        {left === 0 && <button type="button" className="primary" onClick={finish}>Finish workout</button>}
       </div>
-      <h2>Aaj ki list</h2>
+      <h2>Today's list</h2>
       <ol className="moves pick">
         {active.items.map((other, at) => (
           <li key={other.exerciseId}>
@@ -165,17 +165,17 @@ export default function Workout({state}) {
           </li>
         ))}
       </ol>
-      {left > 0 && <div className="actions"><button type="button" onClick={() => setDialog("finish")}>Yahin khatam karo</button></div>}
+      {left > 0 && <div className="actions"><button type="button" onClick={() => setDialog("finish")}>End here</button></div>}
 
       {dialog === "swap" && <Swap state={state} itemIndex={index} onClose={() => setDialog(null)} />}
       {dialog === "finish" && (
-        <Dialog title={left === total ? "Workout hata dein?" : `${left} sets baaki hain`} onClose={() => setDialog(null)}>
-          <p>{left === total ? "Abhi tak koi set nahi hua, isliye kuch save nahi hoga." : "Jo sets hue wo save honge. Jo exercise shuru nahi hui uska weight nahi badlega."}</p>
+        <Dialog title={left === total ? "Delete this workout?" : `${left} ${left === 1 ? "set" : "sets"} left`} onClose={() => setDialog(null)}>
+          <p>{left === total ? "You have not done any sets yet, so nothing will be saved." : "The sets you did will be saved. Exercises you did not start keep the same weight."}</p>
           <div className="actions">
-            {left < total && <button type="button" className="primary" onClick={finish}>Save karke khatam karo</button>}
-            {left === total && <button type="button" className="primary" onClick={drop}>Workout hatao</button>}
-            <button type="button" onClick={() => setDialog(null)}>Workout jaari rakho</button>
-            {left < total && <button type="button" className="danger" onClick={drop}>Bina save kiye hatao</button>}
+            {left < total && <button type="button" className="primary" onClick={finish}>Save and finish</button>}
+            {left === total && <button type="button" className="primary" onClick={drop}>Delete workout</button>}
+            <button type="button" onClick={() => setDialog(null)}>Keep going</button>
+            {left < total && <button type="button" className="danger" onClick={drop}>Delete without saving</button>}
           </div>
         </Dialog>
       )}

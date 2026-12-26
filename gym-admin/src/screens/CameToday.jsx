@@ -12,8 +12,8 @@ export function CameToday({row}) {
     saved(row.cameToday ? await remove(path) : await post(path));
   }, error => say(error.message));
   return (
-    <Button className="came" aria-pressed={row.cameToday} aria-label={`${row.name} aaj aaya`} busy={mark.busy} busyText="Aaj aaya" onClick={mark.run}>
-      {row.cameToday && <Icon name="tick" size={18} />}Aaj aaya
+    <Button className="came" aria-pressed={row.cameToday} aria-label={`${row.name} came today`} busy={mark.busy} busyText="Came today" onClick={mark.run}>
+      {row.cameToday && <Icon name="tick" size={18} />}Came today
     </Button>
   );
 }

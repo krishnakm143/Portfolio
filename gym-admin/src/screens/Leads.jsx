@@ -17,16 +17,16 @@ import {Lead} from "./Lead.jsx";
 import {NewLead} from "./LeadForm.jsx";
 import {Split} from "./Split.jsx";
 
-const STATUSES = [["open", "Baat chal rahi hai"], ["joined", "Member ban gaye"], ["lost", "Nahi aayenge"], ["all", "Sabhi"]];
+const STATUSES = [["open", "In progress"], ["joined", "Joined as member"], ["lost", "Not joining"], ["all", "All"]];
 
 function leadFigure(lead, today) {
   if (lead.status === "joined") return {big: "Joined", tone: "plain"};
-  if (lead.status === "lost") return {big: "Band", tone: "faint"};
-  if (!lead.nextFollowUpOn) return {big: "Call", small: "tay nahi", tone: "faint"};
+  if (lead.status === "lost") return {big: "Closed", tone: "faint"};
+  if (!lead.nextFollowUpOn) return {big: "Call", small: "not set", tone: "faint"};
   const gap = daysBetween(today, lead.nextFollowUpOn);
-  if (gap < 0) return {big: String(-gap), small: "din se baaki", tone: "red"};
-  if (gap === 0) return {big: "Aaj", small: "call", tone: "ink"};
-  if (gap === 1) return {big: "Kal", small: "call"};
+  if (gap < 0) return {big: String(-gap), small: "days late", tone: "red"};
+  if (gap === 0) return {big: "Today", small: "call", tone: "ink"};
+  if (gap === 1) return {big: "Tomorrow", small: "call"};
   const [date, month] = shortDate(lead.nextFollowUpOn).split(" ");
   return {big: date, small: month};
 }
@@ -57,28 +57,28 @@ function LeadList({selected}) {
   const onSearch = useCallback(text => setFilters({q: text}), [setFilters]);
   const filtered = q || status !== "open";
   return (
-    <Page title="Enquiry" quiet={Boolean(selected)} action={<ButtonLink look="primary" to="/enquiry/new">Enquiry jodein</ButtonLink>}>
+    <Page title="Enquiries" quiet={Boolean(selected)} action={<ButtonLink look="primary" to="/enquiry/new">Add enquiry</ButtonLink>}>
       <div className="tools">
-        <Search value={q} onSearch={onSearch} label="Enquiry khojein" placeholder="Naam ya phone" />
-        <Filter label="Kaun si" value={status} options={STATUSES} onChange={value => setFilters({status: value})} />
+        <Search value={q} onSearch={onSearch} label="Search enquiries" placeholder="Name or phone" />
+        <Filter label="Which ones" value={status} options={STATUSES} onChange={value => setFilters({status: value})} />
       </div>
       {error && !data && <LoadError error={error} retry={reload} />}
       {!data && !error && <Loading rows={6} />}
       {data && (
         <div className="register" data-old={old || undefined}>
-          <p className="count" role="status">{data.total} enquiry</p>
+          <p className="count" role="status">{data.total} {data.total === 1 ? "enquiry" : "enquiries"}</p>
           {data.leads.length > 0 && (
             <ul className="rows">{data.leads.map(lead => <LeadRow key={lead.id} lead={lead} today={today} selected={String(lead.id) === selected}
               search={search} />)}</ul>
           )}
           {!data.leads.length && (filtered ? (
-            <Empty title={q ? `"${q}" se koi enquiry nahi mili.` : "Is filter mein koi enquiry nahi."}>
-              <div className="buttons"><Button onClick={() => setFilters({q: "", status: ""})}>Chalu enquiry dikhayein</Button></div>
+            <Empty title={q ? `No enquiry found for "${q}".` : "No enquiries in this filter."}>
+              <div className="buttons"><Button onClick={() => setFilters({q: "", status: ""})}>Show open enquiries</Button></div>
             </Empty>
           ) : (
-            <Empty title="Koi enquiry baaki nahi.">
-              <p>Jo poochne aaye ya phone kare, uska naam aur number likh lein. Call ke din woh Aaj ki list mein aa jayega.</p>
-              <div className="buttons"><ButtonLink look="primary" to="/enquiry/new">Enquiry jodein</ButtonLink></div>
+            <Empty title="No open enquiries.">
+              <p>When someone visits or calls to ask about the gym, save their name and number. They will show up in your Today list on the day to call.</p>
+              <div className="buttons"><ButtonLink look="primary" to="/enquiry/new">Add enquiry</ButtonLink></div>
             </Empty>
           ))}
           <Pager page={page} total={data.total} onPage={next => { setFilters({page: next}); window.scrollTo(0, 0); }} />
@@ -91,5 +91,5 @@ function LeadList({selected}) {
 export function Leads({id, mode}) {
   const detail = id === "new" ? <NewLead key="new" /> : id ? <Lead key={`${id}-${mode}`} id={id} editing={mode === "edit"} /> : null;
   return <Split list={<LeadList selected={id} />} detail={detail}
-    hint="Kisi enquiry ka naam chunein. Pichhli baatein aur agla call yahan dikhenge." />;
+    hint="Pick an enquiry. Past calls and the next one will show here." />;
 }

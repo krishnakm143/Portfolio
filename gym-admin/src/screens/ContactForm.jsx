@@ -8,11 +8,11 @@ import {Button} from "../ui/Button.jsx";
 import {Choices, Field, Problem} from "../ui/Field.jsx";
 import {useNotice} from "../ui/Notice.jsx";
 
-const QUESTIONS = {call: "Call ke baad kya hua?", whatsapp: "WhatsApp ke baad kya hua?", note: "Kya baat hui?"};
+const QUESTIONS = {call: "What happened on the call?", whatsapp: "What happened on WhatsApp?", note: "What did you talk about?"};
 // A lead can join, a member can promise to pay; the other choice would only be in the way.
 const hidden = lead => (lead ? "will_pay" : "will_join");
 
-const DAYS = [["", "Zaroorat nahi"], ["tomorrow", "Kal"], ["three", "3 din"], ["week", "1 hafta"], ["date", "Tareekh"]];
+const DAYS = [["", "Not needed"], ["tomorrow", "Tomorrow"], ["three", "3 days"], ["week", "1 week"], ["date", "Date"]];
 
 const nextDay = ({when, date}, today) => ({tomorrow: addDays(today, 1), three: addDays(today, 3), week: addDays(today, 7), date}[when] || undefined);
 
@@ -23,8 +23,8 @@ export function ContactForm({person, lead = false, via, onClose, draft}) {
     initial: {kind: via === "note" ? "call" : via, outcome: via === "whatsapp" ? "messaged" : "", note: "", when: "", date: ""},
     draft,
     check: values => ({
-      outcome: values.outcome ? "" : "Kya hua, ek chunein.",
-      date: values.when === "date" && !(values.date >= today) ? "Aaj ya aage ki tareekh chunein." : ""
+      outcome: values.outcome ? "" : "Pick what happened.",
+      date: values.when === "date" && !(values.date >= today) ? "Pick today or a later date." : ""
     }),
     send: values => post("/api/contacts", {
       [lead ? "leadId" : "memberId"]: person.id,
@@ -37,7 +37,7 @@ export function ContactForm({person, lead = false, via, onClose, draft}) {
       const next = nextDay(values, today);
       onClose();
       saved(answer);
-      say(`${person.name}: likh liya. ${next ? `Agla call ${shortDate(next)}.` : "Agla call tay nahi."}`);
+      say(`${person.name}: saved. ${next ? `Next call ${shortDate(next)}.` : "No call planned."}`);
     }
   });
 
@@ -50,16 +50,16 @@ export function ContactForm({person, lead = false, via, onClose, draft}) {
   return (
     <form className="contact-form" ref={form.formRef} onSubmit={form.submit} noValidate tabIndex={-1}
       aria-label={`${person.name}: ${QUESTIONS[via]}`}>
-      {via === "note" && <Choices form={form} name="kind" label="Kaise baat hui" options={KINDS} />}
+      {via === "note" && <Choices form={form} name="kind" label="How did you talk?" options={KINDS} />}
       <Choices form={form} name="outcome" label={QUESTIONS[via]} options={OUTCOMES.filter(([value]) => value !== hidden(lead))}
         onPick={pickOutcome} />
-      <Choices form={form} name="when" label="Agla call kab" options={DAYS} />
-      {form.values.when === "date" && <Field form={form} name="date" label="Agle call ki tareekh" type="date" min={today} />}
-      <Field form={form} name="note" label="Note" optional maxLength={500} placeholder="Jaise: shaam ko call karna" />
+      <Choices form={form} name="when" label="Next call" options={DAYS} />
+      {form.values.when === "date" && <Field form={form} name="date" label="Date of the next call" type="date" min={today} />}
+      <Field form={form} name="note" label="Note" optional maxLength={500} placeholder="For example: call in the evening" />
       <Problem form={form} />
       <div className="buttons">
-        <Button type="submit" look="primary" busy={form.busy} busyText="Save ho raha hai">Save karein</Button>
-        <Button onClick={onClose}>Abhi nahi</Button>
+        <Button type="submit" look="primary" busy={form.busy} busyText="Saving">Save</Button>
+        <Button onClick={onClose}>Not now</Button>
       </div>
     </form>
   );

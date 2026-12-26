@@ -15,7 +15,7 @@ const COLLAR = 62;
 
 export function platesText(kg) {
   const plates = platesPerSide(kg);
-  return plates.length ? `Har side ${plates.map(plate => String(plate)).join(" + ")} kg, rod 20 kg` : "Sirf rod, 20 kg";
+  return plates.length ? `${plates.map(plate => String(plate)).join(" + ")} kg on each side, 20 kg bar` : "Just the bar, 20 kg";
 }
 
 // The picture is the instruction: what to slide on each side, biggest plate inside.

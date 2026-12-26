@@ -3,7 +3,7 @@ import {isoTime} from "./db.js";
 import {notFound, Refusal} from "./http.js";
 import {advanceOf, MEMBERS, toRow} from "./rows.js";
 
-const missing = () => notFound("Yeh member nahi mila. Shayad hata diya gaya hai.");
+const missing = () => notFound("This member was not found. They may have been deleted.");
 const withTimes = rows => rows.map(row => ({
   ...row,
   createdAt: isoTime(row.createdAt),
@@ -18,7 +18,7 @@ export async function lockMember(q, id) {
 }
 
 export function refuseArchived(member) {
-  if (member.archived_at) throw new Refusal(400, "invalid", "Yeh member archive mein hai. Pehle wapas laayein, phir membership dein.");
+  if (member.archived_at) throw new Refusal(400, "invalid", "This member is in the archive. Bring them back first, then add a membership.");
 }
 
 /** Contact history as JSON, for a member or an enquiry. */

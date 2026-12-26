@@ -1,6 +1,6 @@
 import {Button} from "./Button.jsx";
 
-export function Loading({rows = 5, label = "Aa raha hai"}) {
+export function Loading({rows = 5, label = "Loading"}) {
   return (
     <div className="loading" role="status">
       <span className="sr-only">{label}</span>
@@ -14,9 +14,9 @@ export function Loading({rows = 5, label = "Aa raha hai"}) {
 export function LoadError({error, retry, children}) {
   return (
     <div className="state" role="alert">
-      <p className="state-title">{error.code === "offline" ? "Internet nahi chal raha." : "Yeh page nahi khul paya."}</p>
-      <p>{error.code === "offline" ? "Net aate hi yeh apne aap khul jayega." : error.message}</p>
-      <div className="buttons"><Button onClick={retry}>Phir koshish karein</Button>{children}</div>
+      <p className="state-title">{error.code === "offline" ? "No internet." : "This page could not be opened."}</p>
+      <p>{error.code === "offline" ? "It will open on its own when you are back online." : error.message}</p>
+      <div className="buttons"><Button onClick={retry}>Try again</Button>{children}</div>
     </div>
   );
 }

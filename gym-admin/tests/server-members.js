@@ -46,7 +46,7 @@ describe("adding a member", () => {
     const membership = {planId: plan.id, startsOn: "2026-12-26", price: 1000, discount: 100, requestId: requestId(),
       payment: {amount: 500, method: "upi", paidOn: "2026-12-26", note: ""}};
     const wrong = await gym.staff.post("/api/members", {name: "Asha", phone: "9876543210", membership: {...membership, planId: 99}});
-    expect(wrong.body.fields).toEqual({"membership.planId": "Yeh plan nahi mila."});
+    expect(wrong.body.fields).toEqual({"membership.planId": "This plan was not found."});
     expect((await gym.staff.get("/api/members")).body.total).toBe(0);
 
     const [a, b] = await Promise.all([1, 2].map(() => gym.staff.post("/api/members", {name: "Asha", phone: "9876543210", membership})));
@@ -59,12 +59,12 @@ describe("adding a member", () => {
 
   it("turns an enquiry into a member and keeps what was said", async () => {
     const lead = await gym.lead({name: "Ravi", phone: "9876543210", nextFollowUpOn: "2026-12-28"});
-    await gym.staff.post("/api/contacts", {leadId: lead.id, kind: "call", outcome: "will_join", note: "Kal aayega", nextFollowUpOn: "2026-12-27"});
+    await gym.staff.post("/api/contacts", {leadId: lead.id, kind: "call", outcome: "will_join", note: "Coming tomorrow", nextFollowUpOn: "2026-12-27"});
     const send = () => gym.staff.post("/api/members", {name: "Ravi", phone: "9876543210", leadId: lead.id});
     const answer = await send();
-    expect(answer.body.member.contacts).toMatchObject([{outcome: "will_join", note: "Kal aayega", createdBy: "Desk"}]);
+    expect(answer.body.member.contacts).toMatchObject([{outcome: "will_join", note: "Coming tomorrow", createdBy: "Desk"}]);
     const memberId = answer.body.member.id;
-    expect((await gym.staff.get(`/api/leads/${lead.id}`)).body.lead).toMatchObject({status: "joined", memberId, nextFollowUpOn: null, contacts: [{note: "Kal aayega"}]});
+    expect((await gym.staff.get(`/api/leads/${lead.id}`)).body.lead).toMatchObject({status: "joined", memberId, nextFollowUpOn: null, contacts: [{note: "Coming tomorrow"}]});
     expect((await send()).body.member.id).toBe(memberId);
     expect((await gym.staff.post("/api/members", {name: "Ravi", phone: "9876500000", leadId: lead.id})).body.error).toBe("conflict");
     expect((await gym.staff.post("/api/members", {name: "Ravi", phone: "9876500000", leadId: 99})).status).toBe(404);
@@ -125,14 +125,14 @@ describe("archive, restore and delete", () => {
 
   it("removes the person everywhere and keeps the totals", async () => {
     const plan = await gym.plan();
-    const lead = await gym.lead({name: "Ghanshyam Lead", phone: "9876543210", notes: "Ghanshyam ka bhai"});
+    const lead = await gym.lead({name: "Ghanshyam Lead", phone: "9876543210", notes: "Ghanshyam's brother"});
     await gym.staff.post("/api/contacts", {leadId: lead.id, kind: "call", outcome: "talked", note: "Ghanshyam bola"});
     const member = await gym.member({name: "Ghanshyam", phone: "9876543210", address: "Ghanshyam nagar", notes: "Ghanshyam", birthDate: "1990-12-26", leadId: lead.id,
       membership: {planId: plan.id, requestId: requestId(), payment: {amount: 600, method: "cash", note: "Ghanshyam ne diya"}}});
     await gym.staff.post("/api/contacts", {memberId: member.id, kind: "call", outcome: "talked", note: "Ghanshyam", nextFollowUpOn: "2026-12-26"});
     await gym.staff.post(`/api/members/${member.id}/attendance`);
     const extra = (await gym.staff.post(`/api/members/${member.id}/payments`, {amount: 50, method: "cash", requestId: requestId()})).body.payment;
-    await gym.owner.post(`/api/payments/${extra.id}/cancel`, {reason: "Ghanshyam ka nahi tha"});
+    await gym.owner.post(`/api/payments/${extra.id}/cancel`, {reason: "Not Ghanshyam's"});
 
     expect((await gym.owner.remove(`/api/members/${member.id}`)).body).toEqual({ok: true});
 
@@ -141,7 +141,7 @@ describe("archive, restore and delete", () => {
     expect((await gym.staff.post(`/api/members/${member.id}/payments`, {amount: 1, method: "cash", requestId: requestId()})).status).toBe(404);
     const payments = (await gym.staff.get("/api/payments")).body;
     expect(payments).toMatchObject({total: 2, sum: 600});
-    expect(payments.payments.map(row => row.memberName)).toEqual(["Hataya gaya member", "Hataya gaya member"]);
+    expect(payments.payments.map(row => row.memberName)).toEqual(["Deleted member", "Deleted member"]);
     const today = (await gym.staff.get("/api/today")).body;
     expect(today.totals).toEqual({collectedToday: 600, collectedMonth: 600, due: 0, active: 0});
     for (const key of ["due", "ending", "ended", "followUps", "missing", "birthdays"]) expect(today[key]).toEqual([]);
@@ -151,9 +151,9 @@ describe("archive, restore and delete", () => {
       expect(JSON.stringify(rows)).not.toMatch(/Ghanshyam|9876543210|1990-12-26/);
     }
     expect((await gym.db.query("select * from attendance")).rows).toEqual([]);
-    expect((await gym.owner.get("/api/members.csv")).text).not.toContain("Hataya");
+    expect((await gym.owner.get("/api/members.csv")).text).not.toContain("Deleted member");
     // The number is free again.
-    expect((await gym.staff.post("/api/members", {name: "Naya", phone: "9876543210"})).status).toBe(200);
+    expect((await gym.staff.post("/api/members", {name: "New", phone: "9876543210"})).status).toBe(200);
   });
 });
 

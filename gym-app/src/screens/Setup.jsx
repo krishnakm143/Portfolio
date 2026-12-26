@@ -14,10 +14,10 @@ const START = {
 };
 
 const STEPS = [
-  {title: "Kya chahiye tumhe?", fields: ["goal"]},
-  {title: "Apne baare mein batao", fields: ["age", "sex", "heightCm", "startKg", "goalKg", "activity"]},
-  {title: "Training kaisi hogi?", fields: ["experience", "daysPerWeek", "equipment", "liftGoal"]},
-  {title: "Sehat ka ek sawaal", fields: ["condition"]}
+  {title: "What do you want?", fields: ["goal"]},
+  {title: "Tell us about you", fields: ["age", "sex", "heightCm", "startKg", "goalKg", "activity"]},
+  {title: "How will you train?", fields: ["experience", "daysPerWeek", "equipment", "liftGoal"]},
+  {title: "One health question", fields: ["condition"]}
 ];
 
 function liftChoices(draft) {
@@ -48,7 +48,7 @@ function Height({value, error, onChange}) {
       ) : (
         <Field label="Height" unit="cm" inputMode="decimal" value={value} error={error} onChange={event => onChange(event.target.value)} />
       )}
-      <button type="button" className="link" onClick={() => setFeet(!feet)}>{feet ? "cm mein likho" : "feet mein likho"}</button>
+      <button type="button" className="link" onClick={() => setFeet(!feet)}>{feet ? "Use cm" : "Use feet"}</button>
     </div>
   );
 }
@@ -62,13 +62,13 @@ function Summary({profile, plan, today, onStart, onBack}) {
   }, []);
   return (
     <div className="setup">
-      <h1 ref={heading} tabIndex={-1}>Tumhara plan taiyaar hai</h1>
+      <h1 ref={heading} tabIndex={-1}>Your plan is ready</h1>
       <dl className="facts">
-        <div><dt>Roz ki calories</dt><dd>{showNumber(kcal)}</dd></div>
-        <div><dt>Roz ka protein</dt><dd>{protein} g</dd></div>
-        <div><dt>Hafte mein workout</dt><dd>{plan.days.length === profile.daysPerWeek ? plan.days.length : profile.daysPerWeek}</dd></div>
+        <div><dt>Calories a day</dt><dd>{showNumber(kcal)}</dd></div>
+        <div><dt>Protein a day</dt><dd>{protein} g</dd></div>
+        <div><dt>Workouts a week</dt><dd>{plan.days.length === profile.daysPerWeek ? plan.days.length : profile.daysPerWeek}</dd></div>
       </dl>
-      {guess.date && <p className="lead">Is plan se goal andaazan <b>{showLongDay(guess.date)}</b> tak. Jaise-jaise tum log karoge, ye date sahi hoti jayegi.</p>}
+      {guess.date && <p className="lead">With this plan you should reach your goal around <b>{showLongDay(guess.date)}</b>. The date gets more accurate as you log.</p>}
       {note && <p className="note">{note}</p>}
       <ol className="days">
         {plan.days.map((day, index) => (
@@ -79,8 +79,8 @@ function Summary({profile, plan, today, onStart, onBack}) {
         ))}
       </ol>
       <div className="actions">
-        <button type="button" className="primary" onClick={onStart}>Pehla workout dekho</button>
-        <button type="button" onClick={onBack}>Jawab badlo</button>
+        <button type="button" className="primary" onClick={onStart}>See first workout</button>
+        <button type="button" onClick={onBack}>Change answers</button>
       </div>
     </div>
   );
@@ -136,7 +136,7 @@ export default function Setup({today, initial, onDone}) {
       weights: [...state.weights.filter(item => item.date !== today), {date: today, kg: profile.startKg}],
       calories: {kcal, setOn: today, history: state.calories.history}
     }));
-    location.hash = "#/aaj";
+    location.hash = "#/today";
     onDone?.();
   }
 
@@ -147,56 +147,56 @@ export default function Setup({today, initial, onDone}) {
 
   return (
     <form className="setup" ref={form} onSubmit={next} noValidate>
-      <p className="steps">Step {step + 1} / {STEPS.length}</p>
+      <p className="steps">Step {step + 1} of {STEPS.length}</p>
       <h1 tabIndex={-1}>{STEPS[step].title}</h1>
 
       {step === 0 && (
         <Choice legend="Goal" value={draft.goal} error={errors.goal} onChange={goal => set({goal, liftGoal: null, goalKg: ""})} options={[
-          {value: "fat_loss", label: "Fat loss", note: "Weight kam karna, taakat bachate hue"},
-          {value: "muscle", label: "Muscle", note: "Size aur weight badhana"},
-          {value: "strength", label: "Strength", note: "Zyada bhaari uthana"}
+          {value: "fat_loss", label: "Fat loss", note: "Lose weight and keep your strength"},
+          {value: "muscle", label: "Muscle", note: "Gain size and weight"},
+          {value: "strength", label: "Strength", note: "Lift heavier"}
         ]} />
       )}
 
       {step === 1 && (
         <>
-          <Field label="Age" unit="saal" inputMode="numeric" value={draft.age} error={errors.age} onChange={event => set({age: event.target.value})} />
-          <Choice legend="Calories ke hisaab ke liye" value={draft.sex} error={errors.sex} columns={3} onChange={sex => set({sex})} options={[
-            {value: "male", label: "Male"}, {value: "female", label: "Female"}, {value: "skip", label: "Nahi batana"}
+          <Field label="Age" unit="years" inputMode="numeric" value={draft.age} error={errors.age} onChange={event => set({age: event.target.value})} />
+          <Choice legend="For working out calories" value={draft.sex} error={errors.sex} columns={3} onChange={sex => set({sex})} options={[
+            {value: "male", label: "Male"}, {value: "female", label: "Female"}, {value: "skip", label: "Rather not say"}
           ]} />
           <Height value={draft.heightCm} error={errors.heightCm} onChange={heightCm => set({heightCm})} />
-          <Field label="Abhi ka weight" unit="kg" inputMode="decimal" value={draft.startKg} error={errors.startKg} onChange={event => set({startKg: event.target.value})} />
+          <Field label="Weight now" unit="kg" inputMode="decimal" value={draft.startKg} error={errors.startKg} onChange={event => set({startKg: event.target.value})} />
           {draft.goal !== "strength" && (
-            <Field label="Kitne weight tak jaana hai" unit="kg" inputMode="decimal" value={draft.goalKg} error={errors.goalKg} onChange={event => set({goalKg: event.target.value})} />
+            <Field label="Goal weight" unit="kg" inputMode="decimal" value={draft.goalKg} error={errors.goalKg} onChange={event => set({goalKg: event.target.value})} />
           )}
-          <Choice legend="Din bhar ka kaam" value={draft.activity} error={errors.activity} onChange={activity => set({activity})} options={[
-            {value: "sitting", label: "Zyada baithna", note: "Office, padhai, driving"},
-            {value: "standing", label: "Khade rehna aur chalna", note: "Dukaan, teaching, ghar ka kaam"},
-            {value: "moving", label: "Mehnat ka kaam", note: "Delivery, construction, kheti"}
+          <Choice legend="Your usual day" value={draft.activity} error={errors.activity} onChange={activity => set({activity})} options={[
+            {value: "sitting", label: "Mostly sitting", note: "Office, studying, driving"},
+            {value: "standing", label: "Standing and walking", note: "Shop, teaching, housework"},
+            {value: "moving", label: "Physical work", note: "Delivery, construction, farming"}
           ]} />
         </>
       )}
 
       {step === 2 && (
         <>
-          <Choice legend="Gym ka experience" value={draft.experience} error={errors.experience} onChange={experience => set({experience})} options={[
-            {value: "new", label: "Naya hoon", note: "6 mahine se kam"},
-            {value: "some", label: "Thoda experience", note: "6 mahine se 2 saal"},
-            {value: "regular", label: "Purana khiladi", note: "2 saal se zyada"}
+          <Choice legend="Gym experience" value={draft.experience} error={errors.experience} onChange={experience => set({experience})} options={[
+            {value: "new", label: "New to this", note: "Less than 6 months"},
+            {value: "some", label: "Some experience", note: "6 months to 2 years"},
+            {value: "regular", label: "Experienced", note: "More than 2 years"}
           ]} />
-          <Choice legend="Hafte mein kitne din" value={draft.daysPerWeek} error={errors.daysPerWeek} columns={5} onChange={daysPerWeek => set({daysPerWeek})}
+          <Choice legend="Days a week" value={draft.daysPerWeek} error={errors.daysPerWeek} columns={5} onChange={daysPerWeek => set({daysPerWeek})}
             options={[2, 3, 4, 5, 6].map(value => ({value, label: String(value)}))} />
-          <Choice legend="Kya saaman hai" value={draft.equipment} error={errors.equipment} onChange={equipment => set({equipment, liftGoal: null})} options={[
-            {value: "gym", label: "Poora gym", note: "Barbell, machines, dumbbells"},
-            {value: "dumbbells", label: "Sirf dumbbells", note: "Ghar ya chhota gym"},
-            {value: "none", label: "Kuch nahi", note: "Apne body weight se"}
+          <Choice legend="Equipment" value={draft.equipment} error={errors.equipment} onChange={equipment => set({equipment, liftGoal: null})} options={[
+            {value: "gym", label: "Full gym", note: "Barbells, machines, dumbbells"},
+            {value: "dumbbells", label: "Dumbbells only", note: "Home or small gym"},
+            {value: "none", label: "Nothing", note: "Just your body weight"}
           ]} />
           {lifts.length > 0 && (
             <>
-              <Choice legend="Kis lift mein aage badhna hai" value={draft.liftGoal?.exerciseId ?? null} error={draft.liftGoal ? undefined : errors.liftGoal}
+              <Choice legend="Which lift do you want to improve?" value={draft.liftGoal?.exerciseId ?? null} error={draft.liftGoal ? undefined : errors.liftGoal}
                 onChange={exerciseId => set({liftGoal: {exerciseId, target: draft.liftGoal?.target ?? ""}})} options={lifts.map(item => ({value: item.id, label: item.name}))} />
               {lift && (
-                <Field label={lift.kind === "bodyweight" ? "Ek baar mein kitne reps" : "Ek rep mein kitna weight"} unit={lift.kind === "bodyweight" ? "reps" : "kg"} inputMode="decimal"
+                <Field label={lift.kind === "bodyweight" ? "Reps in one go" : "Weight for one rep"} unit={lift.kind === "bodyweight" ? "reps" : "kg"} inputMode="decimal"
                   value={draft.liftGoal.target} error={errors.liftGoal} onChange={event => set({liftGoal: {...draft.liftGoal, target: event.target.value}})} />
               )}
             </>
@@ -206,17 +206,17 @@ export default function Setup({today, initial, onDone}) {
       )}
 
       {step === 3 && (
-        <Choice legend="Koi injury, dil ki problem, pregnancy, ya koi aur medical condition hai?" value={draft.condition} onChange={condition => set({condition, doctorOk: false})} options={[
-          {value: false, label: "Nahi"},
-          {value: true, label: "Haan", note: "Calories kam nahi karenge jab tak doctor haan na bole"}
+        <Choice legend="Do you have an injury, a heart problem, a pregnancy or any other medical condition?" value={draft.condition} onChange={condition => set({condition, doctorOk: false})} options={[
+          {value: false, label: "No"},
+          {value: true, label: "Yes", note: "We will not cut calories until a doctor says yes"}
         ]} />
       )}
 
       <div className="actions">
-        <button className="primary">{step === STEPS.length - 1 ? "Plan banao" : "Aage"}</button>
+        <button className="primary">{step === STEPS.length - 1 ? "Make my plan" : "Next"}</button>
         {step > 0
-          ? <button type="button" onClick={() => { moved.current = true; setErrors({}); setStep(step - 1); }}>Peeche</button>
-          : onDone && <button type="button" onClick={onDone}>Rehne do</button>}
+          ? <button type="button" onClick={() => { moved.current = true; setErrors({}); setStep(step - 1); }}>Back</button>
+          : onDone && <button type="button" onClick={onDone}>No thanks</button>}
       </div>
     </form>
   );

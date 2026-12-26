@@ -25,10 +25,10 @@ export async function paymentById(q, id) {
 export async function savePayment(ctx, q, {memberId, membershipId = null, requestId: request, amount, method, paidOn, note}) {
   const {rows: [known]} = await q.query("select id, member_id, amount, method from payments where request_id = $1", [request]);
   if (known) {
-    if (known.member_id !== memberId) throw invalid({requestId: "Yeh requestId pehle use ho chuka hai."});
+    if (known.member_id !== memberId) throw invalid({requestId: "This requestId has already been used."});
     const saved = await paymentById(q, known.id);
     if (known.amount !== amount || known.method !== method) {
-      throw conflict(saved, `Yeh payment pehle hi ${rupees(known.amount)} save ho chuka hai. Member ka page dekhein.`);
+      throw conflict(saved, `This payment of ${rupees(known.amount)} is already saved. See the member's page.`);
     }
     return saved;
   }
@@ -55,7 +55,7 @@ export async function cancelPayment(ctx) {
   const values = parse(z.object({reason}), ctx.body);
   return ctx.db.tx(async q => {
     const {rows: [payment]} = await q.query("select member_id from payments where id = $1", [ctx.params.id]);
-    if (!payment) throw notFound("Yeh payment nahi mila.");
+    if (!payment) throw notFound("This payment was not found.");
     const member = await lockMember(q, payment.member_id);
     // A second tap keeps the first time and reason.
     await q.query("update payments set cancelled_at = $2::timestamptz, cancel_reason = $3 where id = $1 and cancelled_at is null",
@@ -99,8 +99,8 @@ export async function paymentsFile(ctx) {
   const {where, params} = filtered(ctx);
   const {rows} = await ctx.db.query(`${PAYMENTS} where ${where} ${ORDER}`, params);
   return file(csv([
-    ["Receipt no", "Date", "Naam", "Rakam", "Tareeka", "Plan", "Note", "Kisne liya", "Cancel hua", "Cancel ki wajah"],
+    ["Receipt no", "Date", "Name", "Amount", "Method", "Plan", "Note", "Taken by", "Cancelled", "Cancel reason"],
     ...rows.map(row => [row.receiptNo, row.paidOn, row.memberName, row.amount, row.method, row.planName, row.note, row.createdBy,
-      row.cancelledAt ? "haan" : "", row.cancelReason])
+      row.cancelledAt ? "yes" : "", row.cancelReason])
   ]), `payments-${ctx.today}.csv`);
 }

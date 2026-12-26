@@ -98,7 +98,7 @@ describe("messages", () => {
   });
 
   it("fills values, and writes numbers and dates for people", () => {
-    expect(fillTemplate("{name}: {due} tak {end_date}", {name: "Asha", due: 2700, end_date: "2026-12-26"})).toBe("Asha: ₹2,700 tak 26 Dec 2026");
+    expect(fillTemplate("{name}: {due} until {end_date}", {name: "Asha", due: 2700, end_date: "2026-12-26"})).toBe("Asha: ₹2,700 until 26 Dec 2026");
     expect(fillTemplate("{due}", {due: "₹500"})).toBe("₹500");
   });
 

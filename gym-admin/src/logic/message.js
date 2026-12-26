@@ -3,19 +3,19 @@ import {rupees} from "../../shared/money.js";
 import {DEFAULT_TEMPLATES, fillTemplate} from "../../shared/messages.js";
 
 export const MESSAGE_NAMES = {
-  due: "Fees baaki",
-  ending: "Membership jald khatam",
-  ended: "Membership khatam",
+  due: "Fees due",
+  ending: "Membership ending soon",
+  ended: "Membership ended",
   welcome: "Welcome",
   receipt: "Receipt",
   birthday: "Birthday",
-  missing: "Kai din se nahi aaye",
-  lead: "Enquiry"
+  missing: "Not seen for days",
+  lead: "Enquiries"
 };
 
 const PLACE_NAMES = {
-  name: "naam", gym: "gym ka naam", due: "baaki rakam", end_date: "aakhri tareekh", plan: "plan",
-  amount: "payment", receipt: "receipt number", days: "din", upi: "UPI ID"
+  name: "name", gym: "gym's name", due: "amount due", end_date: "last day", plan: "plan",
+  amount: "payment", receipt: "receipt number", days: "days away", upi: "UPI ID"
 };
 export const PLACES = Object.entries(PLACE_NAMES);
 

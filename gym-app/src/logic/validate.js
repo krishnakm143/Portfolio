@@ -25,23 +25,23 @@ export function num(text) {
 const within = (value, [low, high]) => value !== null && value >= low && value <= high;
 
 function goalWeightError({goal, heightCm, startKg, goalKg}) {
-  if (!within(goalKg, [30, 300])) return "Goal weight 30 se 300 kg ke beech likho.";
+  if (!within(goalKg, [30, 300])) return "Enter a goal weight from 30 to 300 kg.";
   const healthy = heightCm === null ? null : Math.ceil(LEAST_BMI * (heightCm / 100) ** 2 * 2) / 2;
-  if (healthy !== null && bmi(goalKg, heightCm) < LEAST_BMI) return `Ye weight tumhari height ke liye bahut kam hai. Kam se kam ${healthy} kg rakho.`;
+  if (healthy !== null && bmi(goalKg, heightCm) < LEAST_BMI) return `That weight is too low for your height. Keep it at ${healthy} kg or more.`;
   if (startKg === null) return null;
-  if (goal === "fat_loss" && goalKg >= startKg) return "Fat loss ke liye goal weight abhi ke weight se kam hona chahiye.";
-  if (goal === "muscle" && goalKg <= startKg) return "Muscle ke liye goal weight abhi ke weight se zyada hona chahiye.";
+  if (goal === "fat_loss" && goalKg >= startKg) return "To lose fat, your goal weight must be lower than your weight now.";
+  if (goal === "muscle" && goalKg <= startKg) return "To build muscle, your goal weight must be higher than your weight now.";
   return null;
 }
 
 function readLiftGoal(liftGoal, equipment) {
   const move = exercise(liftGoal?.exerciseId);
-  if (!move) return {error: "Ek lift chuno jismein aage badhna hai."};
-  if (equipment && !canBeLiftGoal(move, equipment)) return {error: "Ye lift is saaman ke saath nahi hogi. Doosri chuno."};
+  if (!move) return {error: "Pick one lift to improve."};
+  if (equipment && !canBeLiftGoal(move, equipment)) return {error: "You cannot do that lift with this equipment. Pick another."};
   const target = num(liftGoal.target);
   const unit = unitOf(move);
   const [low, high] = LIFT_TARGET[unit];
-  if (!within(target, [low, high])) return {error: `Target ${low} se ${high} ${unit} ke beech likho.`};
+  if (!within(target, [low, high])) return {error: `Enter a target from ${low} to ${high} ${unit}.`};
   return {liftGoal: {exerciseId: move.id, target}};
 }
 
@@ -59,15 +59,15 @@ export function checkProfile(draft) {
     return null;
   };
 
-  const goal = oneOf("goal", GOALS, "Apna goal chuno.");
-  const age = between("age", [14, 90], "Age 14 se 90 ke beech likho.");
-  const sex = oneOf("sex", SEXES, "Ek option chuno.");
-  const heightCm = between("heightCm", [120, 230], "Height 120 se 230 cm (3'11\" se 7'6\") ke beech likho.");
-  const startKg = between("startKg", [30, 300], "Weight 30 se 300 kg ke beech likho.");
-  const activity = oneOf("activity", ACTIVITIES, "Batao din bhar kaisa kaam rehta hai.");
-  const experience = oneOf("experience", EXPERIENCES, "Apna gym experience chuno.");
-  const daysPerWeek = oneOf("daysPerWeek", [2, 3, 4, 5, 6], "Hafte mein 2 se 6 din chuno.");
-  const equipment = oneOf("equipment", EQUIPMENT, "Chuno kya saaman hai.");
+  const goal = oneOf("goal", GOALS, "Pick your goal.");
+  const age = between("age", [14, 90], "Enter an age from 14 to 90.");
+  const sex = oneOf("sex", SEXES, "Pick one option.");
+  const heightCm = between("heightCm", [120, 230], "Enter a height from 120 to 230 cm (3'11\" to 7'6\").");
+  const startKg = between("startKg", [30, 300], "Enter a weight from 30 to 300 kg.");
+  const activity = oneOf("activity", ACTIVITIES, "Tell us how active your day is.");
+  const experience = oneOf("experience", EXPERIENCES, "Pick your gym experience.");
+  const daysPerWeek = oneOf("daysPerWeek", [2, 3, 4, 5, 6], "Pick 2 to 6 days a week.");
+  const equipment = oneOf("equipment", EQUIPMENT, "Pick the equipment you have.");
 
   let goalKg = null;
   let liftGoal = null;
@@ -78,7 +78,7 @@ export function checkProfile(draft) {
   } else if (goal) {
     goalKg = num(draft.goalKg);
     if (goal === "fat_loss" && heightCm !== null && startKg !== null && bmi(startKg, heightCm) < LEAST_BMI) {
-      errors.goal = "Tumhara weight height ke hisaab se pehle hi kam hai. Muscle ya strength goal chuno.";
+      errors.goal = "You are already light for your height. Pick the muscle or strength goal.";
     } else {
       const error = goalWeightError({goal, heightCm, startKg, goalKg});
       if (error) errors.goalKg = error;
@@ -185,10 +185,10 @@ const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
 const refuse = error => ({ok: false, error});
 
 export function checkBackup(json) {
-  if (!isObject(json) || json.app !== "agla-rep") return refuse("Ye file Agla Rep ka backup nahi hai.");
-  if (isNumber(json.version, 2, Infinity)) return refuse("Ye backup app ke naye version ka hai. Pehle app update karo.");
+  if (!isObject(json) || json.app !== "next-rep") return refuse("This file is not an Next Rep backup.");
+  if (isNumber(json.version, 2, Infinity)) return refuse("This backup is from a newer version of the app. Update the app first.");
   const {state, photos} = json;
-  const broken = refuse("Backup file kharab ya adhoori hai. Tumhara abhi ka data waisa hi hai.");
+  const broken = refuse("The backup file is damaged or incomplete. Your data on this phone has not changed.");
   if (json.version !== 1 || !isObject(state) || state.version !== 1) return broken;
   if (!Object.entries(STATE_CHECKS).every(([key, check]) => check(state[key]))) return broken;
   if (!isList(photos, 3000, photo => isPhoto(photo, state.checkins))) return broken;

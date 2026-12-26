@@ -13,10 +13,10 @@ import {PAGE_SIZE, Pager} from "../ui/Pager.jsx";
 import {Empty, LoadError, Loading} from "../ui/States.jsx";
 import {CancelPayment} from "./CancelPayment.jsx";
 
-const GONE = "Hataya gaya member";
+const GONE = "Deleted member";
 
 const monthStart = day => `${day.slice(0, 8)}01`;
-const RANGES = [["day", "Aaj"], ["yesterday", "Kal"], ["month", "Is mahine"], ["last", "Pichhle mahine"], ["dates", "Tareekh chunein"]];
+const RANGES = [["day", "Today"], ["yesterday", "Tomorrow"], ["month", "This month"], ["last", "Last month"], ["dates", "Pick dates"]];
 
 function rangeOf(key, query, today) {
   const lastEnd = addDays(monthStart(today), -1);
@@ -44,13 +44,13 @@ function PaymentRow({payment, owner, onCancel}) {
       <b className="line-figure">{rupees(payment.amount)}</b>
       <div className="line-main">
         <p>{payment.memberName === GONE ? GONE : <Link to={`/members/${payment.memberId}`} className="name">{payment.memberName}</Link>}</p>
-        <p className="quiet">{METHOD_NAMES[payment.method]}, receipt {payment.receiptNo}{payment.createdBy ? `, ${payment.createdBy} ne liya` : ""}</p>
+        <p className="quiet">{METHOD_NAMES[payment.method]}, receipt {payment.receiptNo}{payment.createdBy ? `, taken by ${payment.createdBy}` : ""}</p>
         {payment.note && <p className="typed">{payment.note}</p>}
-        {payment.cancelledAt && <p className="cancelled">Cancel kiya{payment.cancelReason ? `: ${payment.cancelReason}` : ""}</p>}
+        {payment.cancelledAt && <p className="cancelled">Cancelled{payment.cancelReason ? `: ${payment.cancelReason}` : ""}</p>}
       </div>
       {owner && !payment.cancelledAt && (
         <div className="line-actions">
-          <Button look="quiet-danger" aria-label={`${payment.memberName} ka ${rupees(payment.amount)} payment cancel karein`}
+          <Button look="quiet-danger" aria-label={`Cancel ${payment.memberName}'s payment of ${rupees(payment.amount)}`}
             onClick={onCancel}>Cancel</Button>
         </div>
       )}
@@ -61,9 +61,9 @@ function PaymentRow({payment, owner, onCancel}) {
 function DateRange({from, to, today, onChange}) {
   return (
     <div className="date-range">
-      <div className="field"><label htmlFor="from">Kab se</label><input id="from" type="date" value={from} max={to}
+      <div className="field"><label htmlFor="from">From</label><input id="from" type="date" value={from} max={to}
         onChange={event => event.target.value && onChange({from: event.target.value})} /></div>
-      <div className="field"><label htmlFor="to">Kab tak</label><input id="to" type="date" value={to} min={from} max={today}
+      <div className="field"><label htmlFor="to">To</label><input id="to" type="date" value={to} min={from} max={today}
         onChange={event => event.target.value && onChange({to: event.target.value})} /></div>
     </div>
   );
@@ -71,7 +71,7 @@ function DateRange({from, to, today, onChange}) {
 
 export function Money() {
   const {today, owner} = useSession();
-  const {query, page, setFilters} = useFilters("/paisa");
+  const {query, page, setFilters} = useFilters("/money");
   const [cancelling, setCancelling] = useState(null);
   const range = query.get("range") ?? "month";
   const method = query.get("method") ?? "all";
@@ -79,14 +79,14 @@ export function Money() {
   const params = new URLSearchParams({from, to, ...(method !== "all" && {method})});
   const {data, error, reload, old} = useLastData(`/api/payments?${params}&offset=${(page - 1) * PAGE_SIZE}`);
   const split = data && METHODS.filter(([key]) => data.byMethod[key] > 0).map(([key, name]) => `${name} ${rupees(data.byMethod[key])}`);
-  const period = from === to ? showDate(from) : `${showDate(from)} se ${showDate(to)}`;
+  const period = from === to ? showDate(from) : `${showDate(from)} to ${showDate(to)}`;
 
   return (
-    <Page title="Paisa" className="page-money">
+    <Page title="Money" className="page-money">
       <div className="tools">
-        <Filter label="Kab ka" value={range} options={RANGES}
+        <Filter label="When" value={range} options={RANGES}
           onChange={value => setFilters({range: value === "month" ? "" : value, from: "", to: ""})} />
-        <Filter label="Kaise mila" value={method} options={[["all", "Sab tareeke"], ...METHODS]} onChange={value => setFilters({method: value})} />
+        <Filter label="How they paid" value={method} options={[["all", "All methods"], ...METHODS]} onChange={value => setFilters({method: value})} />
       </div>
       {range === "dates" && <DateRange from={from} to={to} today={today} onChange={changes => setFilters({from, to, ...changes})} />}
       {error && !data && <LoadError error={error} retry={reload} />}
@@ -96,20 +96,20 @@ export function Money() {
           <div className="sum" role="status">
             <p className="sum-figure">{rupees(data.sum)}</p>
             <p className="sum-words">{period}{split.length > 1 && `. ${split.join(", ")}`}</p>
-            {owner && data.total > 0 && <ButtonLink href={`/api/payments.csv?${params}`} download>CSV download karein</ButtonLink>}
+            {owner && data.total > 0 && <ButtonLink href={`/api/payments.csv?${params}`} download>Download CSV</ButtonLink>}
           </div>
           {!data.payments.length && (
-            <Empty title="In dino mein koi payment nahi.">
-              <p>Payment member ke page se ya Aaj ki list se liya jata hai.</p>
+            <Empty title="No payments in these dates.">
+              <p>Take a payment from a member's page or from the Today list.</p>
               <div className="buttons">
-                {method !== "all" && <Button onClick={() => setFilters({method: ""})}>Sab tareeke dikhayein</Button>}
-                <ButtonLink to="/members?status=due">Kiski fees baaki hai, dekhein</ButtonLink>
+                {method !== "all" && <Button onClick={() => setFilters({method: ""})}>Show all methods</Button>}
+                <ButtonLink to="/members?status=due">See whose fees are due</ButtonLink>
               </div>
             </Empty>
           )}
           {data.payments.length > 0 && <div className="register">{byDay(data.payments).map(group => (
             <section key={group.day}>
-              <h2 className="day-title">{group.day === today ? "Aaj" : showDate(group.day)}</h2>
+              <h2 className="day-title">{group.day === today ? "Today" : showDate(group.day)}</h2>
               <ul className="lines lines-money">{group.payments.map(payment => <PaymentRow key={payment.id} payment={payment} owner={owner}
                 onCancel={() => setCancelling(payment)} />)}</ul>
             </section>

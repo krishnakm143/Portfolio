@@ -5,12 +5,12 @@ import {hashPassword} from "./passwords.js";
 // An invented gym for trying things out. Only the development plugin and the tests load this file.
 
 const PLANS = [
-  ["1 mahina", "month", 1, 1000, true],
-  ["3 mahine", "month", 3, 2700, true],
-  ["6 mahine", "month", 6, 4800, true],
-  ["1 saal", "month", 12, 8500, true],
-  ["10 din trial", "day", 10, 300, true],
-  ["Purana student plan", "month", 1, 700, false]
+  ["1 month", "month", 1, 1000, true],
+  ["3 months", "month", 3, 2700, true],
+  ["6 months", "month", 6, 4800, true],
+  ["1 year", "month", 12, 8500, true],
+  ["10-day trial", "day", 10, 300, true],
+  ["Old student plan", "month", 1, 700, false]
 ];
 
 // endsIn: days until the last day. seen: days since the last visit. owes: rupees not yet paid. before: earlier memberships of the same plan.
@@ -19,14 +19,14 @@ const MEMBERS = [
   {name: "Kavya Bhosale", gender: "female", plan: 0, endsIn: 3, seen: 1, before: 4},
   {name: "रोहन शिंदे", gender: "male", plan: 0, endsIn: 12, seen: 0, owes: 500, before: 1},
   {name: "Imran Qureshi", gender: "male", plan: 2, endsIn: 95, seen: 2, owes: 1800},
-  {name: "Sneha Kulthe", gender: "female", plan: 1, endsIn: 0, seen: 0, before: 1, notes: "Subah 6 baje wali batch."},
+  {name: "Sneha Kulthe", gender: "female", plan: 1, endsIn: 0, seen: 0, before: 1, notes: "Comes in the 6 am batch."},
   {name: "Harpreet Gill", gender: "male", plan: 3, endsIn: 210, seen: 1, discount: 500},
   {name: "सुनीता वाघ", gender: "female", plan: 0, endsIn: 6, seen: 3, before: 2, birthday: 0},
   {name: "Vikrant Solanki", gender: "male", plan: 0, endsIn: -4, seen: 5, before: 3},
   {name: "Neha Tambe", gender: "female", plan: 1, endsIn: -18, seen: 21, before: 1, followUp: 0},
   {name: "Farhan Sheikh", gender: "male", plan: 0, endsIn: -9, seen: 10, owes: 400, before: 2},
   {name: "Pooja Rathod", gender: "female", plan: 1, endsIn: 33, seen: 11, before: 1},
-  {name: "Manish Yadav", gender: "male", plan: 2, endsIn: 120, seen: 23, notes: "Ghutne mein dard, squats halke."},
+  {name: "Manish Yadav", gender: "male", plan: 2, endsIn: 120, seen: 23, notes: "Knee pain, light squats only."},
   {name: "दीपक चौहान", gender: "male", plan: 0, endsIn: 19, seen: 8, owes: 1000},
   {name: "Anjali Menon", gender: "female", plan: 3, endsIn: 301, seen: 0, birthday: 0},
   {name: "Joseph Fernandes", gender: "male", plan: 0, endsIn: 25, seen: 0, before: 5},
@@ -36,7 +36,7 @@ const MEMBERS = [
   {name: "Arjun Thakre", gender: "male", plan: 0, endsIn: -31, seen: 34, before: 2},
   {name: "प्रिया गायकवाड", gender: "female", plan: 1, endsIn: 57, seen: 0},
   {name: "Gurleen Sandhu", gender: "female", plan: 0, endsIn: 28, seen: 1, birthday: 3},
-  {name: "Yusuf Ansari", gender: "male", plan: 4, endsIn: 5, seen: 0, notes: "Trial par hai."},
+  {name: "Yusuf Ansari", gender: "male", plan: 4, endsIn: 5, seen: 0, notes: "On a trial."},
   {name: "Tanvi Pawar", gender: "female", plan: 0, endsIn: -52, seen: 55, before: 1},
   {name: "Rakesh Verma", gender: "male", plan: 1, endsIn: 14, seen: 3, owes: 1200, before: 2},
   {name: "Meera Nair", gender: "female", plan: 2, endsIn: 143, seen: 2, discount: 300},
@@ -45,16 +45,16 @@ const MEMBERS = [
   {name: "Omkar Salunkhe", gender: "male", plan: null, joined: 2, followUp: 1},
   {name: "Divya Rao", gender: "female", plan: 0, endsIn: -140, seen: 150, before: 3, archived: 100},
   {name: "Bhavesh Patel", gender: "male", plan: 1, endsIn: -210, seen: 230, archived: 180},
-  {name: "Nikhil Chandrasekhar Vishwanathan", gender: "male", plan: 0, endsIn: 16, seen: 0, before: 1, address: "Flat 12, Shanti Apartment, station ke paas"}
+  {name: "Nikhil Chandrasekhar Vishwanathan", gender: "male", plan: 0, endsIn: 16, seen: 0, before: 1, address: "Flat 12, Shanti Apartment, near the station"}
 ];
 
 const LEADS = [
-  {name: "Suresh Kamble", source: "Walk-in", interest: "3 mahine ka plan", next: 0, contacts: [[2, "visit", "talked", "Gym dekh liya, ghar par poochh kar batayenge."]]},
+  {name: "Suresh Kamble", source: "Walk-in", interest: "3-month plan", next: 0, contacts: [[2, "visit", "talked", "Has seen the gym, will ask at home and let us know."]]},
   {name: "Ayesha Khan", source: "Instagram", interest: "Ladies batch", next: 0, contacts: []},
-  {name: "मनोज पाटील", source: "Dost ne bataya", interest: "Weight loss", next: -2, contacts: [[4, "call", "no_answer", ""], [3, "whatsapp", "messaged", ""]]},
-  {name: "Tejas Gokhale", source: "Google", interest: "Personal training", next: 3, contacts: [[1, "call", "call_later", "Exam ke baad."]]},
-  {name: "Ruchi Saxena", source: "Walk-in", interest: "1 mahina", next: null, contacts: []},
-  {name: "Prakash Mane", source: "Poster", interest: "", next: null, status: "lost", contacts: [[9, "call", "not_interested", "Doosra gym join kar liya."]]}
+  {name: "मनोज पाटील", source: "Told by a friend", interest: "Weight loss", next: -2, contacts: [[4, "call", "no_answer", ""], [3, "whatsapp", "messaged", ""]]},
+  {name: "Tejas Gokhale", source: "Google", interest: "Personal training", next: 3, contacts: [[1, "call", "call_later", "After exams."]]},
+  {name: "Ruchi Saxena", source: "Walk-in", interest: "1 month", next: null, contacts: []},
+  {name: "Prakash Mane", source: "Poster", interest: "", next: null, status: "lost", contacts: [[9, "call", "not_interested", "Joined another gym."]]}
 ];
 
 const METHODS = ["cash", "upi", "upi", "cash", "card", "upi", "bank"];
@@ -143,14 +143,14 @@ export async function addSampleData(db, today) {
       if (who.followUp !== undefined) {
         const day = addDays(today, -3);
         await insert("contacts", {
-          member_id: member.id, kind: "call", outcome: who.owes ? "will_pay" : "call_later", note: who.owes ? "Salary ke baad denge." : "",
+          member_id: member.id, kind: "call", outcome: who.owes ? "will_pay" : "call_later", note: who.owes ? "Will pay after salary day." : "",
           next_follow_up_on: addDays(today, who.followUp), created_by: desk.id, created_at: atTen(day < joined ? joined : day)
         });
       }
     }
 
     // One mistake, cancelled with a reason, so that this can be seen too.
-    payments.push({member_id: 1, membership_id: null, amount: 2700, paid_on: addDays(today, -1), cancelled_at: atTen(today), cancel_reason: "Do baar likh diya tha."});
+    payments.push({member_id: 1, membership_id: null, amount: 2700, paid_on: addDays(today, -1), cancelled_at: atTen(today), cancel_reason: "Entered twice."});
     payments.sort((a, b) => (a.paid_on < b.paid_on ? -1 : a.paid_on > b.paid_on ? 1 : 0));
     for (const [i, payment] of payments.entries()) {
       await insert("payments", {

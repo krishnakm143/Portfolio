@@ -22,10 +22,10 @@ export class Refusal extends Error {
 
 export const invalid = (fields, message) => new Refusal(400, "invalid", message ?? Object.values(fields)[0], {fields});
 export const notFound = message => new Refusal(404, "not_found", message);
-export const conflict = (current, message = "Yeh record kisi aur ne badal diya hai. Naya dekh kar phir se save karein.") =>
+export const conflict = (current, message = "Someone else has changed this record. Look at the new version, then save again.") =>
   new Refusal(409, "conflict", message, {current});
 export const duplicatePhone = existing =>
-  new Refusal(409, "duplicate_phone", `Yeh number pehle se ${existing.name} ka hai.`, {existing});
+  new Refusal(409, "duplicate_phone", `This number already belongs to ${existing.name}.`, {existing});
 
 export function json(body, {status = 200, headers = {}, cookie} = {}) {
   const response = new Response(JSON.stringify(body), {
@@ -45,7 +45,7 @@ export function file(text, name) {
 /** Stops another website from saving anything through this person's login. */
 export function checkOrigin(request, url) {
   const type = request.headers.get("content-type") ?? "";
-  if (!/^application\/json\s*(;|$)/i.test(type)) throw new Refusal(400, "invalid", "Sirf JSON chalega.");
+  if (!/^application\/json\s*(;|$)/i.test(type)) throw new Refusal(400, "invalid", "Only JSON is accepted.");
   const origin = request.headers.get("origin");
   if (origin === null) return;
   let host = null;
@@ -55,12 +55,12 @@ export function checkOrigin(request, url) {
     // "null" and other odd origins are refused below.
   }
   if (!host || (host !== url.host && host !== request.headers.get("host"))) {
-    throw new Refusal(403, "not_allowed", "Yeh request kisi aur website se aayi hai.");
+    throw new Refusal(403, "not_allowed", "This request came from another website.");
   }
 }
 
 export async function readBody(request) {
-  const tooBig = () => new Refusal(400, "invalid", "Data bahut bada hai.");
+  const tooBig = () => new Refusal(400, "invalid", "That is too much data.");
   if (Number(request.headers.get("content-length")) > MAX_BODY) throw tooBig();
   const text = await request.text();
   if (text.length > MAX_BODY) throw tooBig();
@@ -68,6 +68,6 @@ export async function readBody(request) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Refusal(400, "invalid", "Data sahi JSON nahi hai.");
+    throw new Refusal(400, "invalid", "The data is not valid JSON.");
   }
 }

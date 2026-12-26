@@ -11,7 +11,7 @@ export function History({title, items, empty, render, limit = 4}) {
       <h2>{title}</h2>
       {items.length ? <ul className="lines">{shown.map(render)}</ul> : <p className="none">{empty}</p>}
       {items.length > limit && !all && <button type="button" className="text-button"
-        onClick={() => setAll(true)}>Sabhi {items.length} dikhayein</button>}
+        onClick={() => setAll(true)}>Show all {items.length}</button>}
     </section>
   );
 }
@@ -20,13 +20,13 @@ const dayOf = stamp => showDate(new Intl.DateTimeFormat("en-CA", {timeZone: "Asi
 
 export function ContactHistory({contacts}) {
   return (
-    <History title="Call aur message" items={contacts} empty="Abhi koi baat nahi likhi gayi." render={contact => (
+    <History title="Calls and messages" items={contacts} empty="No calls or messages yet." render={contact => (
       <li key={contact.id}>
         <div className="line-main">
           <p><strong>{OUTCOME_NAMES[contact.outcome]}</strong></p>
           <p className="quiet">{KIND_NAMES[contact.kind]}, {dayOf(contact.createdAt)}{contact.createdBy && `, ${contact.createdBy}`}</p>
           {contact.note && <p className="typed">{contact.note}</p>}
-          {contact.nextFollowUpOn && <p className="quiet">Agla call {shortDate(contact.nextFollowUpOn)}</p>}
+          {contact.nextFollowUpOn && <p className="quiet">Next call {shortDate(contact.nextFollowUpOn)}</p>}
         </div>
       </li>
     )} />

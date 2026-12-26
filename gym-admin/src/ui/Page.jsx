@@ -14,7 +14,7 @@ export function Page({title, backTo, backText, action, children, className = "",
   return (
     <div className={`page ${className}`}>
       <header className="page-head">
-        {backTo && <button type="button" className="icon-button" aria-label={backText ?? "Wapas"} onClick={() => back(backTo)}><Icon
+        {backTo && <button type="button" className="icon-button" aria-label={backText ?? "Back"} onClick={() => back(backTo)}><Icon
           name="back" /></button>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {action}

@@ -27,10 +27,10 @@ const check = (changes = {}) => ({
 });
 const good = {
   status: "ok",
-  message: "Shoulders thode chaude dikh rahe hain.",
-  areas: [{area: "shoulders", change: "up", note: "Side se zyada gol"}],
-  suggestion: {muscle: "chest", sets: 1, why: "Chest mein farak kam hai"},
-  tip: "Agli baar bhi isi light mein photo lo."
+  message: "Your shoulders look a little wider.",
+  areas: [{area: "shoulders", change: "up", note: "Rounder from the side"}],
+  suggestion: {muscle: "chest", sets: 1, why: "Your chest changed the least"},
+  tip: "Use the same light next time."
 };
 const settings = {ANTHROPIC_API_KEY: "test-key", AI_MODEL: "test-model", ACCESS_CODES: `${CODE}, gym-code-two`};
 // Saturday 26 December 2026, 15:30 in India.
@@ -183,7 +183,7 @@ describe("answer", () => {
         ...["shoulders", "arms", "back", "waist", "legs", "legs"].map(area => ({area, change: "same", note: "n".repeat(900)}))
       ],
       suggestion: {muscle: "chest", sets: 9, why: "w".repeat(900)},
-      tip: "Roz so jao — jaldi"
+      tip: "Sleep every day — early"
     };
     const {body} = await setup({ai: async () => answer}).send();
     expect(body.message.length).toBeLessThanOrEqual(500);
@@ -192,7 +192,7 @@ describe("answer", () => {
     expect(body.areas[1].note.length).toBeLessThanOrEqual(200);
     expect(body.suggestion.sets).toBe(2);
     expect(body.suggestion.why.length).toBeLessThanOrEqual(250);
-    expect(body.tip).toBe("Roz so jao, jaldi");
+    expect(body.tip).toBe("Sleep every day, early");
     expect((await setup({ai: async () => ({...good, suggestion: {...good.suggestion, sets: 0}})}).send()).body.suggestion.sets).toBe(1);
   });
 
@@ -477,7 +477,7 @@ describe("AI call through the real SDK", () => {
     const {send} = setup({env, ai: ask, deadline: 150});
     const {status, body} = await send();
     expect([status, body.error]).toEqual([502, "ai_failed"]);
-    expect(body.message).toContain("zyada time");
+    expect(body.message).toContain("too long");
     expect(logged).toEqual([["checkin", {type: "timeout", status: undefined}]]);
   });
 

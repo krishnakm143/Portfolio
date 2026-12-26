@@ -12,14 +12,14 @@ import Settings from "./screens/Settings.jsx";
 import RestTimer from "./ui/RestTimer.jsx";
 
 const TABS = [
-  {path: "aaj", label: "Aaj", Screen: Today},
-  {path: "khana", label: "Khana", Screen: Food},
+  {path: "today", label: "Today", Screen: Today},
+  {path: "food", label: "Food", Screen: Food},
   {path: "photo", label: "Photo", Screen: Photos},
   {path: "progress", label: "Progress", Screen: Progress}
 ];
 
 function useRoute() {
-  const read = () => location.hash.replace(/^#\/?/, "") || "aaj";
+  const read = () => location.hash.replace(/^#\/?/, "") || "today";
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const change = () => {
@@ -56,13 +56,13 @@ export default function App() {
   const Screen = tab?.Screen ?? (route === "settings" ? Settings : Today);
   return (
     <div className="app">
-      {saveFailed && <p className="banner" role="alert">Data save nahi ho raha. Phone mein jagah khaali karo, ya Settings se backup le lo.</p>}
+      {saveFailed && <p className="banner" role="alert">Your data is not being saved. Free up space on your phone, or take a backup in Settings.</p>}
       <main><Screen state={state} today={today} /></main>
       <div className="dock">
         <RestTimer />
         <nav aria-label="Main">
           {TABS.map(({path, label}) => (
-            <a key={path} href={`#/${path}`} aria-current={path === (tab?.path ?? (Screen === Today ? "aaj" : "")) ? "page" : undefined}>{label}</a>
+            <a key={path} href={`#/${path}`} aria-current={path === (tab?.path ?? (Screen === Today ? "today" : "")) ? "page" : undefined}>{label}</a>
           ))}
         </nav>
       </div>

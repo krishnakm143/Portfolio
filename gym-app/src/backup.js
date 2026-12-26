@@ -13,7 +13,7 @@ export async function makeBackup(today) {
   }
   // The access code is a key to a paid service, so it stays out of a file that may get shared.
   const safe = {...state, settings: {...state.settings, accessCode: ""}};
-  return new Blob([JSON.stringify({app: "agla-rep", version: 1, exportedOn: today, state: safe, photos})], {type: "application/json"});
+  return new Blob([JSON.stringify({app: "next-rep", version: 1, exportedOn: today, state: safe, photos})], {type: "application/json"});
 }
 
 export function download(blob, name) {
@@ -29,7 +29,7 @@ export async function readBackup(file) {
   try {
     json = JSON.parse(await file.text());
   } catch {
-    return {ok: false, error: "Ye file Agla Rep ka backup nahi hai."};
+    return {ok: false, error: "This file is not an Next Rep backup."};
   }
   return checkBackup(json);
 }

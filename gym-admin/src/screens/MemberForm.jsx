@@ -21,7 +21,7 @@ import {LoadError, Loading} from "../ui/States.jsx";
 import {MembershipFields} from "./MembershipFields.jsx";
 import {showPhone} from "./Reach.jsx";
 
-const LABELS = {name: "Naam", phone: "Phone", gender: "Gender", birthDate: "Birthday", address: "Pata", notes: "Note", joinedOn: "Join kiya"};
+const LABELS = {name: "Name", phone: "Phone", gender: "Gender", birthDate: "Birthday", address: "Address", notes: "Note", joinedOn: "Joined"};
 
 const toValues = (member = {}) => Object.fromEntries(
   Object.keys(LABELS).map(key => [key, (key === "phone" ? showPhone(member.phone ?? "") : member[key]) ?? ""])
@@ -43,10 +43,10 @@ function Duplicate({form, action}) {
   if (problem?.code !== "duplicate_phone") return null;
   return (
     <div className="ask" role="alert">
-      <p>Yeh number pehle se <strong>{problem.existing.name}</strong> ka hai.</p>
+      <p>This number already belongs to <strong>{problem.existing.name}</strong>.</p>
       <div className="buttons">
-        <Link to={`/members/${problem.existing.id}`} className="button">Usi member ko kholo</Link>
-        <Button busy={form.busy} busyText="Save ho raha hai" onClick={() => form.submit(null, {allowDuplicate: true})}>{action}</Button>
+        <Link to={`/members/${problem.existing.id}`} className="button">Open that member</Link>
+        <Button busy={form.busy} busyText="Saving" onClick={() => form.submit(null, {allowDuplicate: true})}>{action}</Button>
       </div>
     </div>
   );
@@ -57,15 +57,15 @@ const INSIDE = ["gender", "birthDate", "joinedOn", "address", "notes"];
 function MoreDetails({form, today, open}) {
   return (
     <details className="more-details" open={open || INSIDE.some(name => form.errors[name])}>
-      <summary>Baaki details <span className="optional">(chahein to)</span></summary>
+      <summary>More details <span className="optional">(optional)</span></summary>
       <div>
         <Choices form={form} name="gender" label="Gender" options={GENDERS} />
         <div className="field-pair">
           <Field form={form} name="birthDate" label="Birthday" type="date" max={today} />
-          <Field form={form} name="joinedOn" label="Join kiya" type="date" />
+          <Field form={form} name="joinedOn" label="Joined" type="date" />
         </div>
-        <Field form={form} name="address" label="Pata" as="textarea" rows={2} maxLength={300} />
-        <Field form={form} name="notes" label="Note" as="textarea" rows={3} maxLength={1000} hint="Jaise: ghutne mein dard, subah aate hain." />
+        <Field form={form} name="address" label="Address" as="textarea" rows={2} maxLength={300} />
+        <Field form={form} name="notes" label="Note" as="textarea" rows={3} maxLength={1000} hint="For example: knee pain, comes in the morning." />
       </div>
     </details>
   );
@@ -96,7 +96,7 @@ function AddMember({plans, lead}) {
       const {member} = answer;
       saved(answer);
       go(`/members/${member.id}`, {replace: true});
-      say(`${member.name} jud gaye.`, {text: "Welcome WhatsApp", href: waLink(member.phone, messageText({row: member, gym, today, kind: "welcome"}))});
+      say(`${member.name} added.`, {text: "Welcome WhatsApp", href: waLink(member.phone, messageText({row: member, gym, today, kind: "welcome"}))});
     }
   });
   const {plan, sums} = work(form.values);
@@ -104,17 +104,17 @@ function AddMember({plans, lead}) {
   return (
     <form className="wide-form" ref={form.formRef} onSubmit={form.submit} noValidate>
       {form.fromDraft && form.dirty && (
-        <p className="tip">Pichhli baar ka likha hua wapas aa gaya. <button type="button" className="text-button"
-          onClick={() => form.reset()}>Saaf karein</button></p>
+        <p className="tip">What you typed last time is back. <button type="button" className="text-button"
+          onClick={() => form.reset()}>Clear</button></p>
       )}
-      <Field form={form} name="name" label="Naam" maxLength={80} autoCapitalize="words" />
+      <Field form={form} name="name" label="Name" maxLength={80} autoCapitalize="words" />
       <Field form={form} name="phone" label="Mobile number" type="tel" inputMode="tel" maxLength={20} />
-      <Duplicate form={form} action="Phir bhi jodo" />
+      <Duplicate form={form} action="Add anyway" />
       <MembershipFields form={form} plans={plans} plan={plan} sums={sums} today={today} optional />
       <MoreDetails form={form} today={today} />
       <Problem form={form} savedMember={current => current.memberId ?? current.id} />
       <div className="buttons form-foot">
-        <Button type="submit" look="primary" busy={form.busy} busyText="Jod rahe hain">Member jodein</Button>
+        <Button type="submit" look="primary" busy={form.busy} busyText="Adding">Add member</Button>
       </div>
     </form>
   );
@@ -128,7 +128,7 @@ export function NewMember() {
   const error = (!plans.data && plans.error) || (leadId && !lead.data && lead.error);
   const ready = plans.data && (!leadId || lead.data);
   return (
-    <Page title="Naya member" backTo={leadId ? `/enquiry/${leadId}` : "/members"} className="page-form">
+    <Page title="New member" backTo={leadId ? `/enquiry/${leadId}` : "/members"} className="page-form">
       {error ? <LoadError error={error} retry={() => { plans.reload(); lead.reload(); }} />
         : !ready ? <Loading rows={3} />
           : <AddMember plans={plans.data.plans.filter(plan => plan.active)} lead={lead.data?.lead} />}
@@ -149,22 +149,22 @@ export function MemberForm({member}) {
     done(answer) {
       saved(answer);
       back(`/members/${member.id}`);
-      say(`${answer.member.name}: details save ho gayi.`);
+      say(`${answer.member.name}: details saved.`);
     }
   });
   return (
     <Page title={`${member.name}: details`} backTo={`/members/${member.id}`} className="page-form">
       <form className="wide-form" ref={form.formRef} onSubmit={form.submit} noValidate>
-        <Field form={form} name="name" label="Naam" maxLength={80} autoCapitalize="words" />
+        <Field form={form} name="name" label="Name" maxLength={80} autoCapitalize="words" />
         <Field form={form} name="phone" label="Mobile number" type="tel" inputMode="tel" maxLength={20} />
-        <Duplicate form={form} action="Phir bhi save karo" />
+        <Duplicate form={form} action="Save anyway" />
         <MoreDetails form={form} today={today} open />
         <Problem form={form} />
         {conflict && <Conflict {...conflict} labels={LABELS} show={showValue} />}
         {!conflict && (
           <div className="buttons form-foot">
-            <Button onClick={() => { form.reset(); back(`/members/${member.id}`); }}>Rehne dein</Button>
-            <Button type="submit" look="primary" busy={form.busy} busyText="Save ho raha hai">Details save karein</Button>
+            <Button onClick={() => { form.reset(); back(`/members/${member.id}`); }}>Keep it</Button>
+            <Button type="submit" look="primary" busy={form.busy} busyText="Saving">Save details</Button>
           </div>
         )}
       </form>

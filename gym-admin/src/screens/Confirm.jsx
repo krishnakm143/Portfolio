@@ -14,7 +14,7 @@ export function Confirm({title, action, busyText, work, onClose, children}) {
       {children}
       {problem && <p className="problem" role="alert">{problem.message}</p>}
       <div className="buttons dialog-foot">
-        <Button data-first onClick={onClose}>Rehne dein</Button>
+        <Button data-first onClick={onClose}>Keep it</Button>
         <Button look="danger" busy={run.busy} busyText={busyText} onClick={run.run}>{action}</Button>
       </div>
     </Dialog>

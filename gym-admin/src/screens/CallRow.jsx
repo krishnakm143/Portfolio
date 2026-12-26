@@ -19,7 +19,7 @@ function words({row, reasons, lead}, today) {
   if (row.due > 0 && !reasons.includes("due")) rest.push("due");
   if (reasons[0] === "followUps" && row.status === "ended" && !rest.includes("ended")) rest.push("ended");
   const told = rest.includes("ended") || rest.includes("ending");
-  const plan = row.planName && (told ? row.planName : `${row.planName}, ${shortDate(row.endsOn)} tak${row.daysLeft < 0 ? " tha" : ""}`);
+  const plan = row.planName && (told ? row.planName : `${row.planName}, ${row.daysLeft < 0 ? "ended" : "until"} ${shortDate(row.endsOn)}`);
   const next = row.nextFollowUpOn > today && callDay(row.nextFollowUpOn, today);
   return [...rest.map(reason => reasonWords(reason, row, today)), plan, next].filter(Boolean);
 }

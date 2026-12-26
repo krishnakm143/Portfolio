@@ -1,4 +1,4 @@
-# Agla Rep
+# Next Rep
 
 A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI.
 
@@ -36,7 +36,7 @@ Set a monthly spending limit in the Anthropic Console too. That is the last guar
 
 ## Good to know
 
-- Photos and logs are lost if the browser data is cleared. Members should use **Settings, Backup lo** now and then.
+- Photos and logs are lost if the browser data is cleared. Members should use **Settings, Create backup** now and then.
 - A failed AI check gives the use back, up to three times the weekly limit in attempts. After that the code waits until Monday.
 - The first check-in is only saved. The AI compares from the second one.
 - The AI company may keep the photos it receives for up to 30 days. The app says so and asks before the first upload. Check the data retention setting of your own API account.

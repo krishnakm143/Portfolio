@@ -76,7 +76,7 @@ export async function openGym({env = {SETUP_KEY: "test-setup-key"}} = {}) {
     },
 
     async plan(values = {}) {
-      return (await gym.owner.post("/api/plans", {name: "1 mahina", unit: "month", count: 1, price: 1000, ...values})).body.plan;
+      return (await gym.owner.post("/api/plans", {name: "1 month", unit: "month", count: 1, price: 1000, ...values})).body.plan;
     },
 
     async member(values = {}) {

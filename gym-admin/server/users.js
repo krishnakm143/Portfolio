@@ -4,14 +4,14 @@ import {hashPassword} from "./passwords.js";
 import {endSessionsOf} from "./sessions.js";
 import {flag, line, oneOf, parse, z} from "./validate.js";
 
-const role = oneOf(["owner", "staff"], "Owner ya staff chunein.");
-const fields = {name: line(80, "Naam likhein."), username, password: newPassword, role, active: flag};
+const role = oneOf(["owner", "staff"], "Pick owner or staff.");
+const fields = {name: line(80, "Enter a name."), username, password: newPassword, role, active: flag};
 const newUser = z.object({...fields, active: flag.default(true)});
 const changes = z.object(fields).partial();
 
 const COLUMNS = "id, name, username, role, active";
 const taken = error => {
-  if (error.code === "23505") throw invalid({username: "Yeh username pehle se hai."});
+  if (error.code === "23505") throw invalid({username: "This username is already taken."});
   throw error;
 };
 
@@ -36,11 +36,11 @@ export async function changeUser(ctx) {
     // Every owner is locked, so two owners cannot switch each other off at the same moment.
     const {rows: owners} = await q.query("select id from users where role = 'owner' and active order by id for update");
     const {rows: [before]} = await q.query(`select ${COLUMNS} from users where id = $1 for update`, [ctx.params.id]);
-    if (!before) throw notFound("Yeh login nahi mila.");
+    if (!before) throw notFound("This login was not found.");
     const after = {...before, ...values};
     const losesOwner = before.role === "owner" && before.active && !(after.role === "owner" && after.active);
     if (losesOwner && !owners.some(owner => owner.id !== before.id)) {
-      const message = "Kam se kam ek active owner zaroori hai.";
+      const message = "There must be at least one active owner.";
       throw invalid(after.active ? {role: message} : {active: message});
     }
     const {rows: [user]} = await q.query(

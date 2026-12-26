@@ -39,12 +39,12 @@ function RenewForm({member, plans, onDirty, onDone}) {
   const {plan, sums} = work(form.values);
   return (
     <form ref={form.formRef} onSubmit={form.submit} noValidate>
-      <p className="lead-in">{member.endsOn ? `Pichhli membership ${showDate(member.endsOn)} tak ${member.endsOn < today ? "thi" : "hai"}.` : "Pehli membership."}</p>
+      <p className="lead-in">{member.endsOn ? `The last membership ${member.endsOn < today ? "ended" : "ends"} on ${showDate(member.endsOn)}.` : "First membership."}</p>
       <MembershipFields form={form} plans={plans} plan={plan} sums={sums} today={today} />
       <Problem form={form} savedMember={() => member.id} />
       <div className="buttons dialog-foot">
-        <Button type="submit" look="primary" busy={form.busy} busyText="Save ho raha hai">
-          {plan && form.values.startsOn ? `${showDate(membershipEnd(form.values.startsOn, plan.unit, plan.count))} tak renew karein` : "Renew karein"}
+        <Button type="submit" look="primary" busy={form.busy} busyText="Saving">
+          {plan && form.values.startsOn ? `Renew until ${showDate(membershipEnd(form.values.startsOn, plan.unit, plan.count))}` : "Renew"}
         </Button>
       </div>
     </form>
@@ -68,12 +68,12 @@ export function RenewDialog({member, onClose}) {
     }
     onClose();
     const {name, endsOn, due} = answer.member;
-    say(`${name}: ${showDate(endsOn)} tak renew ho gaya.${due > 0 ? ` ${rupees(due)} baaki.` : ""}`);
+    say(`${name}: renewed until ${showDate(endsOn)}.${due > 0 ? ` ${rupees(due)} due.` : ""}`);
   }
 
-  if (receipt) return <ReceiptDialog title="Renew ho gaya" {...receipt} onClose={onClose} />;
+  if (receipt) return <ReceiptDialog title="Renewed" {...receipt} onClose={onClose} />;
   return (
-    <Dialog title={`${member.name} ki membership`} onClose={onClose} dirty={dirty}>
+    <Dialog title={`${member.name}'s membership`} onClose={onClose} dirty={dirty}>
       {error ? <LoadError error={error} retry={() => { plans.reload(); full.reload(); }} />
         : !plans.data || !full.data ? <Loading rows={3} />
           : <RenewForm member={full.data.member} plans={plans.data.plans.filter(plan => plan.active)} onDirty={setDirty} onDone={done} />}

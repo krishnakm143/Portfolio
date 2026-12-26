@@ -14,9 +14,9 @@ const perWeek = kcal => kcal * 7 / KCAL_PER_KG;
 
 // Why this person must not be on a diet or a bulk right now, or null.
 export function safetyNote(profile, kg) {
-  if (profile.age < 18) return "18 saal se kam ho, isliye calories kam ya zyada nahi karenge. Khana poora khao, workout par dhyan do.";
-  if (profile.condition && !profile.doctorOk) return "Pehle doctor se baat karo. Unki haan tak calories maintenance par rahengi aur protein normal.";
-  if (profile.goal === "fat_loss" && bmi(kg, profile.heightCm) < 18.5) return "Weight height ke hisaab se pehle hi kam hai, isliye calories kam nahi karenge.";
+  if (profile.age < 18) return "You are under 18, so we will not cut or add calories. Eat full meals and focus on your workouts.";
+  if (profile.condition && !profile.doctorOk) return "Talk to a doctor first. Until they say yes, calories stay at maintenance and protein stays normal.";
+  if (profile.goal === "fat_loss" && bmi(kg, profile.heightCm) < 18.5) return "You are already light for your height, so we will not cut calories.";
   return null;
 }
 
@@ -45,7 +45,7 @@ export function targets(profile, kg) {
 
   const unsafe = safetyNote(profile, kg);
   if (unsafe) return answer(maintenance, 0, unsafe);
-  if (reachedGoal(profile, kg)) return answer(maintenance, 0, "Goal weight aa gaya. Ab isi weight ko banaye rakhna hai.");
+  if (reachedGoal(profile, kg)) return answer(maintenance, 0, "You have reached your goal weight. Now the job is to keep it.");
   if (goal === "muscle") return answer(maintenance + 250, kg * 0.0025);
   if (goal === "strength") return answer(maintenance + 100, perWeek(100));
 
@@ -53,15 +53,15 @@ export function targets(profile, kg) {
   const wanted = maintenance - perDay(rate);
   if (wanted >= lowest) return answer(Math.max(to50(wanted), upTo50(lowest)), -rate);
   const note = lowest === floor
-    ? `${floor} kcal se neeche nahi jayenge, isliye weight thoda dheere kam hoga.`
-    : "Calories 25% se zyada kam nahi karenge, isliye weight thoda dheere kam hoga.";
+    ? `We will not go below ${floor} kcal, so your weight will drop a little slower.`
+    : "We will not cut more than 25% of your calories, so your weight will drop a little slower.";
   return answer(upTo50(lowest), -Math.max(0, perWeek(maintenance - lowest)), note);
 }
 
 const speed = kgPerWeek => {
   const size = round(Math.abs(kgPerWeek), 2);
-  if (size < 0.05) return "lagbhag ruka hua hai";
-  return `${size} kg/hafta ${kgPerWeek < 0 ? "kam ho raha hai" : "badh raha hai"}`;
+  if (size < 0.05) return "almost steady";
+  return `${kgPerWeek < 0 ? "dropping" : "rising"} ${size} kg a week`;
 };
 
 export function reviewCalories(state, today) {
@@ -88,6 +88,6 @@ export function reviewCalories(state, today) {
   // At a cap the number may stop short, but it never turns against what the scale says.
   if (move < 0) kcal = Math.min(calories.kcal, Math.max(kcal, least));
   else kcal = Math.max(calories.kcal, Math.min(kcal, most));
-  const goalText = ratePerWeek === 0 ? "weight wahi rakhna" : `${round(Math.abs(ratePerWeek), 2)} kg/hafta ${ratePerWeek < 0 ? "kam karna" : "badhana"}`;
-  return change(kcal, `Weight ${speed(actual)} aur target ${goalText} hai, isliye roz ${Math.abs(kcal - calories.kcal)} kcal ${kcal < calories.kcal ? "kam" : "zyada"}.`);
+  const goalText = ratePerWeek === 0 ? "to stay the same" : `to ${ratePerWeek < 0 ? "lose" : "gain"} ${round(Math.abs(ratePerWeek), 2)} kg a week`;
+  return change(kcal, `Your weight is ${speed(actual)} and the target is ${goalText}, so eat ${Math.abs(kcal - calories.kcal)} kcal ${kcal < calories.kcal ? "less" : "more"} a day.`);
 }

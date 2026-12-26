@@ -17,10 +17,10 @@ export default function RestTimer() {
   return (
     <div className="timer" data-kind={timer.kind} role="timer" aria-label={hold ? "Hold" : "Rest"}>
       <i style={{transform: `scaleX(${Math.min(1, left / timer.seconds)})`}} />
-      <span>{hold ? "Hold karo" : "Rest"}</span>
+      <span>{hold ? "Hold" : "Rest"}</span>
       <b>{clock(left)}</b>
       {!hold && <button type="button" onClick={() => addTime(30)}>+30 sec</button>}
-      <button type="button" onClick={stopTimer}>{hold ? "Roko" : "Skip"}</button>
+      <button type="button" onClick={stopTimer}>{hold ? "Stop" : "Skip"}</button>
     </div>
   );
 }

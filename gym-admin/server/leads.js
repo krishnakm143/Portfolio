@@ -20,14 +20,14 @@ const ORDERS = {
 
 export async function leadDetail(q, id) {
   const {rows: [lead]} = await q.query(`${LEADS} where id = $1`, [id]);
-  if (!lead) throw notFound("Yeh enquiry nahi mili. Shayad hata di gayi hai.");
+  if (!lead) throw notFound("This enquiry was not found. It may have been deleted.");
   const {rows: contacts} = await q.query(`${CONTACTS} where c.lead_id = $1 order by c.created_at desc, c.id desc`, [id]);
   return {...lead, contacts};
 }
 
 export async function lockLead(q, id) {
   const {rows: [lead]} = await q.query("select id, status from leads where id = $1 for update", [id]);
-  if (!lead) throw notFound("Yeh enquiry nahi mili. Shayad hata di gayi hai.");
+  if (!lead) throw notFound("This enquiry was not found. It may have been deleted.");
   return lead;
 }
 
@@ -59,7 +59,7 @@ async function refuseDuplicate(q, number, exceptId = null) {
 }
 
 const fields = today => ({
-  name: line(80, "Naam likhein."),
+  name: line(80, "Enter a name."),
   phone,
   source: line(60),
   interest: line(200),
@@ -87,7 +87,7 @@ const COLUMNS = {
 
 export async function changeLead(ctx) {
   const {allowDuplicate, ...values} = parse(
-    z.object({...fields(ctx.today), status: oneOf(["open", "lost"], "Chalu ya band chunein. Member banane ke liye 'Member banayein' dabayein.")})
+    z.object({...fields(ctx.today), status: oneOf(["open", "lost"], "Pick open or closed. To add this person as a member, press 'Make member'.")})
       .partial().extend({version: versionField}), ctx.body);
   return ctx.db.tx(async q => {
     await lockLead(q, ctx.params.id);

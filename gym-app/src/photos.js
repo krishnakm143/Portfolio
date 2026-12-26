@@ -6,7 +6,7 @@ const HEIGHT = 1024;
 const MAX_BYTES = 600_000;
 
 let opened;
-const db = () => (opened ??= openDB("agla-rep-photos", 1, {
+const db = () => (opened ??= openDB("next-rep-photos", 1, {
   upgrade: base => base.createObjectStore("photos")
 }).catch(error => {
   opened = undefined;

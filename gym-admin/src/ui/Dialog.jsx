@@ -43,14 +43,14 @@ export function Dialog({title, onClose, dirty = false, closable = true, classNam
       <div className="dialog-body">
         <header className="dialog-head">
           <h2 id={id} tabIndex={-1}>{title}</h2>
-          {closable && <button type="button" className="icon-button" aria-label="Band karein" onClick={tryClose}><Icon name="close" /></button>}
+          {closable && <button type="button" className="icon-button" aria-label="Switch off" onClick={tryClose}><Icon name="close" /></button>}
         </header>
         {asking && (
           <div className="ask" role="alert">
-            <p>Jo likha hai woh save nahi hua.</p>
+            <p>What you typed is not saved.</p>
             <div className="buttons">
-              <Button onClick={() => setAsking(false)}>Likhte rahein</Button>
-              <Button look="danger" onClick={onClose}>Likha hua hatayein</Button>
+              <Button onClick={() => setAsking(false)}>Keep typing</Button>
+              <Button look="danger" onClick={onClose}>Throw it away</Button>
             </div>
           </div>
         )}

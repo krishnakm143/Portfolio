@@ -12,16 +12,16 @@ import {CallRow} from "./CallRow.jsx";
 import {PaymentDialog} from "./PaymentDialog.jsx";
 import {RenewDialog} from "./RenewDialog.jsx";
 
-const WEEKDAYS = ["Raviwar", "Somwar", "Mangalwar", "Budhwar", "Guruwar", "Shukrawar", "Shaniwar"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekday = day => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
 
 function Totals({totals}) {
   return (
     <p className="totals">
-      <span>Aaj {rupees(totals.collectedToday)} aaye</span>
-      <span>Is mahine {rupees(totals.collectedMonth)}</span>
-      <Link to="/members?status=due">Baaki {rupees(totals.due)}</Link>
-      <Link to="/members?status=active">{totals.active} active member</Link>
+      <span>{rupees(totals.collectedToday)} received today</span>
+      <span>{rupees(totals.collectedMonth)} this month</span>
+      <Link to="/members?status=due">{rupees(totals.due)} due</Link>
+      <Link to="/members?status=active">{totals.active} active {totals.active === 1 ? "member" : "members"}</Link>
     </p>
   );
 }
@@ -29,17 +29,17 @@ function Totals({totals}) {
 function Nobody({totals, owner}) {
   const fresh = !totals.active && !totals.collectedMonth;
   return fresh ? (
-    <Empty title="Register abhi khaali hai.">
-      <p>{owner ? "Pehle plan banayein, phir member jodein." : "Member jodne se shuru karein."} Fees, khatam hone wali membership aur calls yahan apne aap aayenge.</p>
+    <Empty title="Your register is empty.">
+      <p>{owner ? "Create your plans first, then add members." : "Start by adding a member."} Fees, memberships about to end and calls will show up here on their own.</p>
       <div className="buttons">
-        {owner && <ButtonLink look="primary" to="/more/plans">Plan banayein</ButtonLink>}
-        <ButtonLink look={owner ? undefined : "primary"} to="/members/new">Member jodein</ButtonLink>
+        {owner && <ButtonLink look="primary" to="/more/plans">Create plans</ButtonLink>}
+        <ButtonLink look={owner ? undefined : "primary"} to="/members/new">Add member</ButtonLink>
       </div>
     </Empty>
   ) : (
-    <Empty title="Aaj ke saare call ho gaye.">
-      <p>Nayi fees, khatam hone wali membership ya tay kiya hua call yahan apne aap aayega.</p>
-      <div className="buttons"><ButtonLink to="/enquiry">Enquiry dekhein</ButtonLink></div>
+    <Empty title="All calls are done for today.">
+      <p>New fees, memberships about to end and planned calls will show up here on their own.</p>
+      <div className="buttons"><ButtonLink to="/enquiry">See enquiries</ButtonLink></div>
     </Empty>
   );
 }
@@ -50,7 +50,7 @@ export function Today() {
   const [dialog, setDialog] = useState(null);
   const today = data?.today ?? session.today;
   const list = data && callList(data);
-  const title = !list ? "Aaj" : list.count ? `Aaj ${list.count} ${list.count === 1 ? "insaan" : "logon"} se baat karni hai` : "Aaj koi call baaki nahi";
+  const title = !list ? "Today" : list.count ? `${list.count} ${list.count === 1 ? "person" : "people"} to contact today` : "No calls left today";
   const rows = people => people.map(person => (
     <CallRow key={person.key} person={person} today={today} onPayment={row => setDialog({kind: "payment", row})}
       onRenew={row => setDialog({kind: "renew", row})} />
@@ -71,7 +71,7 @@ export function Today() {
       ))}
       {list?.later.length > 0 && (
         <details className="register later">
-          <summary className="register-title">Baat ho chuki, agla call baad mein <span>{list.later.length}</span></summary>
+          <summary className="register-title">Contacted, next call later <span>{list.later.length}</span></summary>
           <ul className="rows">{rows(list.later)}</ul>
         </details>
       )}

@@ -19,7 +19,7 @@ async function ask(state, checkin) {
     ...pickComparisons(state.checkins, checkin).map(({checkin: older, when}) => group(older, when))
   ])).filter(Boolean);
   if (groups[0]?.when !== "now" || groups.length < 2) {
-    return {error: "Compare karne ke liye purani photo nahi mili."};
+    return {error: "There is no older photo to compare with."};
   }
   const {goal, weeks, weightChange, liftChanges, workoutsPerWeek} = photoStats(state, checkin);
   let response;
@@ -31,11 +31,11 @@ async function ask(state, checkin) {
       signal: AbortSignal.timeout(65_000)
     });
   } catch {
-    return {error: "Internet nahi mila ya time zyada lag gaya. Photos saved hain, baad mein phir try karo."};
+    return {error: "No internet, or it took too long. Your photos are saved, so try again later."};
   }
   const body = await response.json().catch(() => null);
   if (response.ok && body?.status) return {result: body};
-  return {error: body?.message ?? "AI check abhi nahi chal raha. Photos saved hain, baad mein phir try karo."};
+  return {error: body?.message ?? "The AI check is not working right now. Your photos are saved, so try again later."};
 }
 
 // The photos are already saved in the phone, so whatever goes wrong here can be tried again.
@@ -43,7 +43,7 @@ export async function runPhotoCheck(checkinId) {
   const state = getState();
   const checkin = state.checkins.find(item => item.id === checkinId);
   if (!checkin) return;
-  const {result = null, error = null} = await ask(state, checkin).catch(() => ({error: "Photo padhi nahi gayi. Phir try karo."}));
+  const {result = null, error = null} = await ask(state, checkin).catch(() => ({error: "A photo could not be read. Try again."}));
   update(now => ({
     ...now,
     checkins: now.checkins.map(item => item.id === checkinId ? {...item, result: result ?? item.result, resultError: error} : item)

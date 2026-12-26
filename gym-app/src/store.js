@@ -1,7 +1,7 @@
 import {useEffect, useState, useSyncExternalStore} from "react";
 import {dayKey} from "./logic/dates.js";
 
-const KEY = "agla-rep";
+const KEY = "next-rep";
 
 export const EMPTY = {
   version: 1,

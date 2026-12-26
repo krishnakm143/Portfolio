@@ -17,7 +17,7 @@ function WeightForm({state, today}) {
   function save(event) {
     event.preventDefault();
     const kg = num(value);
-    if (kg === null || kg < 30 || kg > 300) return setError("30 se 300 kg ke beech likho, jaise 72.5");
+    if (kg === null || kg < 30 || kg > 300) return setError("Enter 30 to 300 kg, for example 72.5");
     setError(null);
     update(now => ({...now, weights: [...now.weights.filter(item => item.date !== today), {date: today, kg}].sort((a, b) => a.date < b.date ? -1 : 1)}));
     setValue("");
@@ -25,23 +25,23 @@ function WeightForm({state, today}) {
   }
   return (
     <form className="inline" onSubmit={save} noValidate>
-      <Field label="Aaj ka weight" unit="kg" inputMode="decimal" value={value} error={error}
-        hint={logged ? `Aaj ${showNumber(logged.kg)} kg likha hai. Naya likhoge to badal jayega.` : "Subah, khaane se pehle naapo. Hafte mein 2 se 3 baar kaafi hai."}
+      <Field label="Weight today" unit="kg" inputMode="decimal" value={value} error={error}
+        hint={logged ? `You logged ${showNumber(logged.kg)} kg today. A new entry will replace it.` : "Weigh yourself in the morning before you eat. 2 or 3 times a week is enough."}
         onChange={event => { setValue(event.target.value); setSaved(false); }} />
-      <button>Weight likho</button>
-      <span className="hidden" role="status">{saved ? "Weight save ho gaya" : ""}</span>
+      <button>Log weight</button>
+      <span className="hidden" role="status">{saved ? "Weight saved" : ""}</span>
     </form>
   );
 }
 
 function Goal({state, today}) {
   const answer = eta(state, today);
-  if (answer.done) return <p className="goal-line">Goal poora ho gaya. Naya goal Settings mein rakho.</p>;
+  if (answer.done) return <p className="goal-line">You reached your goal. Set a new one in Settings.</p>;
   if (answer.problem) return <p className="goal-line">{answer.problem}</p>;
   return (
     <p className="goal-line">
-      Goal andaazan <b>{showLongDay(answer.date)}</b>
-      <small>{answer.basis === "trend" ? "Tumhari asli speed ke hisaab se" : "Plan ke hisaab se. Kuch hafte log karoge to asli speed se batayenge."}</small>
+      Goal expected around <b>{showLongDay(answer.date)}</b>
+      <small>{answer.basis === "trend" ? "Based on your real speed" : "Based on your plan. After a few weeks of logging we will use your real speed."}</small>
     </p>
   );
 }
@@ -59,23 +59,23 @@ export default function Progress({state, today}) {
     <>
       <header className="top"><h1>Progress</h1></header>
       <Goal state={state} today={today} />
-      <p>{weeks > 0 ? <><b>{weeks} hafte</b> se lagataar target poora. </> : null}Is hafte {thisWeek} / {state.profile.daysPerWeek} workout.</p>
+      <p>{weeks > 0 ? <>Target reached <b>{weeks} {weeks === 1 ? "week" : "weeks"}</b> in a row. </> : null}{thisWeek} of {state.profile.daysPerWeek} workouts this week.</p>
 
       <section>
         <h2>Weight</h2>
         <WeightForm state={state} today={today} />
         {points.length > 1 ? (
           <>
-            {kgPerWeek !== null && <p>Hafte mein <b>{signed(kgPerWeek)} kg</b> ki speed. Line 7 din ka average hai, dots roz ka weight.</p>}
-            <LineChart title={`Weight ka graph, ${showDay(points[0].date)} se ${showDay(points.at(-1).date)}`} unit="kg"
+            {kgPerWeek !== null && <p>Changing by <b>{signed(kgPerWeek)} kg</b> a week. The line is your 7-day average, the dots are single days.</p>}
+            <LineChart title={`Weight chart, ${showDay(points[0].date)} to ${showDay(points.at(-1).date)}`} unit="kg"
               line={points.map(({date, kg}) => ({date, value: kg}))} dots={state.weights.map(({date, kg}) => ({date, value: kg}))} goal={state.profile.goalKg} />
           </>
-        ) : <p className="hint">Do alag din weight likhoge to yahan graph banega.</p>}
+        ) : <p className="hint">Log your weight on two different days to see a chart here.</p>}
       </section>
 
       <section>
         <h2>Strength records</h2>
-        {best.length === 0 ? <p className="hint">Pehla workout poora karo, records yahan aayenge.</p> : (
+        {best.length === 0 ? <p className="hint">Finish your first workout and your records will show here.</p> : (
           <>
             <ul className="moves pick">
               {best.map(([id, {value, unit, date}]) => (
@@ -87,17 +87,17 @@ export default function Progress({state, today}) {
                 </li>
               ))}
             </ul>
-            <p className="hint">kg wale number ek rep ka andaaza hain, jo tumhare sets se nikala gaya hai.</p>
+            <p className="hint">Numbers in kg are your estimated one-rep best, worked out from your sets.</p>
             {series.length > 1
-              ? <><h3>{exercise(lift).name}</h3><LineChart key={lift} title={`${exercise(lift).name} ka graph`} unit={UNITS[best.find(([id]) => id === lift)[1].unit]} line={series} goal={goalLift} /></>
-              : <p className="hint">{exercise(lift).name} do alag din karoge to graph banega.</p>}
+              ? <><h3>{exercise(lift).name}</h3><LineChart key={lift} title={`${exercise(lift).name} chart`} unit={UNITS[best.find(([id]) => id === lift)[1].unit]} line={series} goal={goalLift} /></>
+              : <p className="hint">Do {exercise(lift).name} on two different days to see a chart.</p>}
           </>
         )}
       </section>
 
       {state.sessions.length > 0 && (
         <details className="fold">
-          <summary>Purane workout ({state.sessions.length})</summary>
+          <summary>Past workouts ({state.sessions.length})</summary>
           {state.sessions.slice(-30).reverse().map(session => (
             <div key={session.id} className="past">
               <h3>{showDay(session.date)}, {session.dayName}</h3>

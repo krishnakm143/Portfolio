@@ -28,7 +28,7 @@ describe("the call list", () => {
     expect(names(ending)).toEqual(["0", "+7"]);
     expect(names(ended)).toEqual(["-1", "-60"]);
     expect(totals.active).toBe(3);
-    expect(ending[0]).toEqual({id: 3, name: "0", phone: expect.any(String), planName: "1 mahina", endsOn: "2026-12-26", daysLeft: 0, due: 0, status: "ending",
+    expect(ending[0]).toEqual({id: 3, name: "0", phone: expect.any(String), planName: "1 month", endsOn: "2026-12-26", daysLeft: 0, due: 0, status: "ending",
       lastVisit: null, birthDate: null, nextFollowUpOn: null, cameToday: false});
     gym.at("2026-12-26T18:30:00Z");
     expect(names((await today()).ended)).toEqual(["0", "-1"]);
@@ -48,12 +48,12 @@ describe("the call list", () => {
       const {id} = await gym.member({name, membership});
       if (day) await gym.db.query("insert into attendance values ($1, $2)", [id, day]);
     };
-    await seen("7 din", "2026-12-19");
-    await seen("6 din", "2026-12-20");
-    await seen("Kabhi nahi", null);
-    await seen("Khatam", "2026-11-01", {planId: plan.id, startsOn: "2026-10-10", price: 0, requestId: requestId()});
-    await seen("12 din", "2026-12-14");
-    expect(names((await today()).missing)).toEqual(["7 din", "12 din"]);
+    await seen("7 days", "2026-12-19");
+    await seen("6 days", "2026-12-20");
+    await seen("Never", null);
+    await seen("Ended", "2026-11-01", {planId: plan.id, startsOn: "2026-10-10", price: 0, requestId: requestId()});
+    await seen("12 days", "2026-12-14");
+    expect(names((await today()).missing)).toEqual(["7 days", "12 days"]);
   });
 
   it("shows dues, birthdays and follow-ups, but never archived or deleted people", async () => {
@@ -76,13 +76,13 @@ describe("the call list", () => {
 
   it("keeps a missed follow-up on the list until someone has called", async () => {
     const {id} = await gym.member({name: "Asha"});
-    const lead = await gym.lead({name: "Ravi", nextFollowUpOn: "2026-12-27", interest: "3 mahine"});
+    const lead = await gym.lead({name: "Ravi", nextFollowUpOn: "2026-12-27", interest: "3 months"});
     await gym.staff.post("/api/contacts", {memberId: id, kind: "call", outcome: "call_later", nextFollowUpOn: "2026-12-28"});
     expect((await today()).followUps).toEqual([]);
     gym.onDay("2026-12-30");
     const {followUps} = await today();
     expect(followUps).toMatchObject([
-      {type: "lead", id: lead.id, name: "Ravi", interest: "3 mahine", nextFollowUpOn: "2026-12-27"},
+      {type: "lead", id: lead.id, name: "Ravi", interest: "3 months", nextFollowUpOn: "2026-12-27"},
       {type: "member", id, name: "Asha", status: "none"}
     ]);
     await gym.staff.post("/api/contacts", {memberId: id, kind: "call", outcome: "talked"});
@@ -160,9 +160,9 @@ describe("enquiries", () => {
   it("notes a call and replaces the next date every time", async () => {
     const {id} = await gym.lead({nextFollowUpOn: "2026-12-26"});
     const note = values => gym.staff.post("/api/contacts", {leadId: id, kind: "call", ...values});
-    const first = (await note({outcome: "call_later", note: "Shaam ko", nextFollowUpOn: "2026-12-29"})).body.lead;
+    const first = (await note({outcome: "call_later", note: "In the evening", nextFollowUpOn: "2026-12-29"})).body.lead;
     expect(first).toMatchObject({nextFollowUpOn: "2026-12-29", version: 2, contacts: [
-      {id: 1, kind: "call", outcome: "call_later", note: "Shaam ko", nextFollowUpOn: "2026-12-29", createdBy: "Desk", createdAt: "2026-12-26T04:30:00.000Z"}]});
+      {id: 1, kind: "call", outcome: "call_later", note: "In the evening", nextFollowUpOn: "2026-12-29", createdBy: "Desk", createdAt: "2026-12-26T04:30:00.000Z"}]});
     expect((await note({outcome: "no_answer"})).body.lead).toMatchObject({nextFollowUpOn: null, status: "open"});
     const lost = (await note({outcome: "not_interested", nextFollowUpOn: "2026-12-30"})).body.lead;
     expect(lost).toMatchObject({status: "lost", nextFollowUpOn: null});
@@ -180,7 +180,7 @@ describe("enquiries", () => {
     expect((await gym.staff.post("/api/contacts", {...contact, memberId: 99})).status).toBe(404);
     expect((await gym.staff.post("/api/contacts", {memberId: member.id, kind: "sms", outcome: "ok", nextFollowUpOn: "2026-12-25"})).body.fields)
       .toEqual({kind: expect.any(String), outcome: expect.any(String), nextFollowUpOn: expect.any(String)});
-    await gym.staff.post("/api/members", {name: "Naya", phone: "9811111111", leadId: lead.id});
+    await gym.staff.post("/api/members", {name: "New", phone: "9811111111", leadId: lead.id});
     expect((await gym.staff.post("/api/contacts", {...contact, leadId: lead.id})).body.fields).toHaveProperty("leadId");
   });
 

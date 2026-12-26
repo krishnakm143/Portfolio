@@ -6,7 +6,7 @@ import {contactBody, parse} from "./validate.js";
 /** One call, message or visit. Its next date always replaces the old one, so an answered follow-up leaves the list. */
 export async function addContact(ctx) {
   const values = parse(contactBody(ctx.today), ctx.body);
-  if (Boolean(values.memberId) === Boolean(values.leadId)) throw invalid({memberId: "Member ya enquiry mein se ek chunein."});
+  if (Boolean(values.memberId) === Boolean(values.leadId)) throw invalid({memberId: "Pick a member or an enquiry."});
   return ctx.db.tx(async q => {
     const save = (memberId, leadId, next) => q.query(
       `insert into contacts (member_id, lead_id, kind, outcome, note, next_follow_up_on, created_by, created_at)
@@ -21,7 +21,7 @@ export async function addContact(ctx) {
     }
 
     const lead = await lockLead(q, values.leadId);
-    if (lead.status === "joined") throw invalid({leadId: "Yeh enquiry member ban chuki hai. Member ke page par likhein."});
+    if (lead.status === "joined") throw invalid({leadId: "This enquiry is now a member. Add the note on the member's page."});
     const lost = values.outcome === "not_interested";
     const next = lost ? null : values.nextFollowUpOn;
     await save(null, lead.id, next);

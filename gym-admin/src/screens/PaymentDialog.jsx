@@ -31,25 +31,25 @@ export function PaymentDialog({member, onClose}) {
     requestId.current = newRequestId();
     form.submit();
   }
-  if (receipt) return <ReceiptDialog title="Payment save ho gaya" {...receipt} onClose={onClose} />;
+  if (receipt) return <ReceiptDialog title="Payment saved" {...receipt} onClose={onClose} />;
   const amount = readRupees(form.values.amount);
   const left = member.due - (amount ?? 0);
 
   return (
-    <Dialog title={`${member.name} ka payment`} onClose={onClose} dirty={form.dirty}>
+    <Dialog title={`Payment from ${member.name}`} onClose={onClose} dirty={form.dirty}>
       <form ref={form.formRef} onSubmit={form.submit} noValidate>
-        <RupeeField form={form} name="amount" label="Kitne rupaye mile" className="field-big"
-          hint={member.due > 0 ? `Abhi ${rupees(member.due)} baaki hai.` : "Abhi kuch baaki nahi. Jo milega woh advance mein jayega."} />
+        <RupeeField form={form} name="amount" label="Amount received" className="field-big"
+          hint={member.due > 0 ? `${rupees(member.due)} is due now.` : "Nothing is due. This will be kept as advance."} />
         {amount > 0 && member.due > 0 && left !== 0 && (
-          <p className="tip">{left > 0 ? `Iske baad ${rupees(left)} baaki rahega.` : `${rupees(-left)} advance mein jayega.`}</p>
+          <p className="tip">{left > 0 ? `${rupees(left)} will still be due after this.` : `${rupees(-left)} will be kept as advance.`}</p>
         )}
         <PaymentFields form={form} amount={amount} today={today} />
         <Problem form={form} savedMember={() => member.id}>
-          <Button busy={form.busy} busyText="Save ho raha hai" onClick={saveAsNew}>Yeh alag payment hai, jodein</Button>
+          <Button busy={form.busy} busyText="Saving" onClick={saveAsNew}>This is a separate payment, add it</Button>
         </Problem>
         <div className="buttons dialog-foot">
           <Button type="submit" look="primary" busy={form.busy}
-            busyText="Save ho raha hai">{amount > 0 ? `${rupees(amount)} save karein` : "Payment save karein"}</Button>
+            busyText="Saving">{amount > 0 ? `Save ${rupees(amount)}` : "Save payment"}</Button>
         </div>
       </form>
     </Dialog>

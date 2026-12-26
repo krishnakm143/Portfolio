@@ -13,12 +13,12 @@ import {Money} from "./screens/Money.jsx";
 import {More} from "./screens/More.jsx";
 import {Today} from "./screens/Today.jsx";
 
-const TABS = [["", "Aaj", "today"], ["members", "Members", "members"], ["enquiry", "Enquiry", "enquiry"], ["paisa", "Paisa", "money"], ["more", "More", "more"]];
+const TABS = [["", "Today", "today"], ["members", "Members", "members"], ["enquiry", "Enquiries", "enquiry"], ["money", "Money", "money"], ["more", "More", "more"]];
 
 function Tabs({at}) {
   const {gym} = useSession();
   return (
-    <nav className="tabs" aria-label="Mukhya">
+    <nav className="tabs" aria-label="Main">
       <p className="tabs-gym">{gym.name}</p>
       <ul>
         {TABS.map(([key, name, icon]) => (
@@ -31,7 +31,7 @@ function Tabs({at}) {
 
 function OfflineBar() {
   const offline = useSyncExternalStore(net.subscribe, net.offline);
-  return <div role="status">{offline && <p className="offline">Internet nahi chal raha. Jo dikh raha hai woh purana ho sakta hai, aur save nahi hoga.</p>}</div>;
+  return <div role="status">{offline && <p className="offline">No internet. What you see may be old, and nothing will be saved.</p>}</div>;
 }
 
 function Screen({parts}) {
@@ -41,7 +41,7 @@ function Screen({parts}) {
   if (at === "" && !id) return <Today />;
   if (at === "members" && known) return <Members id={id} mode={mode} />;
   if (at === "enquiry" && known) return <Leads id={id} mode={mode} />;
-  if (at === "paisa" && !id) return <Money />;
+  if (at === "money" && !id) return <Money />;
   if (at === "more" && !mode) return <More part={id} />;
   return <Missing />;
 }

@@ -2,7 +2,7 @@ import {Link} from "../data/router.js";
 
 const looks = (look, className) => ["button", look && `button-${look}`, className].filter(Boolean).join(" ");
 
-export function Button({look, busy = false, busyText = "Ruk jaiye", className, children, onClick, type = "button", ...rest}) {
+export function Button({look, busy = false, busyText = "Please wait", className, children, onClick, type = "button", ...rest}) {
   return (
     <button type={type} className={looks(look, className)} aria-disabled={busy || undefined} onClick={event => {
       if (busy) event.preventDefault();

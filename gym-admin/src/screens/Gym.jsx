@@ -17,34 +17,34 @@ export function Gym() {
     initial: {gymName: gym.name, gymPhone: gym.phone ?? "", upiId: gym.upiId ?? "", upiName: gym.upiName ?? ""},
     draft: "gym",
     check: values => ({
-      gymName: values.gymName.trim() ? "" : "Gym ka naam likhein.",
-      upiId: !values.upiId.trim() || UPI.test(values.upiId.trim()) ? "" : "UPI ID aisi hoti hai: naam@bank"
+      gymName: values.gymName.trim() ? "" : "Enter the gym's name.",
+      upiId: !values.upiId.trim() || UPI.test(values.upiId.trim()) ? "" : "A UPI ID looks like this: name@bank"
     }),
     send: values => put("/api/settings", Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]))),
     done(answer) {
       update(answer);
-      say("Gym ki details save ho gayi.");
+      say("Gym details saved.");
     }
   });
   const upiId = form.values.upiId.trim();
   return (
-    <Page title="Gym aur UPI" backTo="/more" className="page-form">
+    <Page title="Gym and UPI" backTo="/more" className="page-form">
       <form className="wide-form" ref={form.formRef} onSubmit={form.submit} noValidate>
-        <Field form={form} name="gymName" label="Gym ka naam" maxLength={80} hint="Receipt aur WhatsApp message mein yahi naam jata hai." />
-        <Field form={form} name="gymPhone" label="Gym ka phone" optional type="tel" maxLength={20} />
-        <Field form={form} name="upiId" label="UPI ID" optional maxLength={100} hint="Isse har payment par QR code banta hai. Jaise: gymname@bank"
+        <Field form={form} name="gymName" label="Gym's name" maxLength={80} hint="This name goes on receipts and WhatsApp messages." />
+        <Field form={form} name="gymPhone" label="Gym's phone" optional type="tel" maxLength={20} />
+        <Field form={form} name="upiId" label="UPI ID" optional maxLength={100} hint="Used to make a QR code for every payment. For example: gymname@bank"
           autoCapitalize="none" autoCorrect="off" spellCheck="false" inputMode="email" />
-        <Field form={form} name="upiName" label="UPI par naam" optional maxLength={80} hint="Bank account mein jo naam hai." />
+        <Field form={form} name="upiName" label="Name on UPI" optional maxLength={80} hint="The name on the bank account." />
         {UPI.test(upiId) && (
           <div className="upi">
             <QrCode text={upiUri({id: upiId, name: form.values.upiName.trim() || form.values.gymName, note: "Test"})}
-              label="UPI ID jaanchne ka QR code" />
-            <p>Save karne se pehle apne phone se scan karke dekh lein: naam sahi aana chahiye.</p>
+              label="QR code to check your UPI ID" />
+            <p>Before you save, scan this with your phone and check that the right name appears.</p>
           </div>
         )}
         <Problem form={form} />
         <div className="buttons form-foot"><Button type="submit" look="primary" busy={form.busy}
-          busyText="Save ho raha hai">Details save karein</Button></div>
+          busyText="Saving">Save details</Button></div>
       </form>
     </Page>
   );

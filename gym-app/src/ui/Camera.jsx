@@ -3,9 +3,9 @@ import {POSES} from "../format.js";
 import {prepareImage, usePhoto} from "../photos.js";
 
 const HOW = {
-  front: "Seedha khade ho, haath thode door.",
-  side: "Side se khade ho, haath neeche.",
-  back: "Peeth camera ki taraf, haath thode door."
+  front: "Stand straight, arms slightly away from your body.",
+  side: "Stand sideways, arms down.",
+  back: "Turn your back to the camera, arms slightly away from your body."
 };
 const DELAYS = [0, 5, 10];
 
@@ -59,7 +59,7 @@ export default function Camera({pose, lastId, onPhoto, onSkip, onClose}) {
     try {
       setShot(await prepareImage(source));
     } catch {
-      setError("Photo nahi ban payi. Phir se lo ya gallery se chuno.");
+      setError("The photo did not work. Take it again or pick one from your gallery.");
     }
   }
 
@@ -77,20 +77,20 @@ export default function Camera({pose, lastId, onPhoto, onSkip, onClose}) {
   return (
     <section className="camera">
       <h1>{POSES[pose]} photo</h1>
-      <p className="cue">{HOW[pose]} Har hafte wahi jagah, wahi light, waise hi kapde.</p>
+      <p className="cue">{HOW[pose]} Use the same place, light and kind of clothes every week.</p>
       <div className="frame" data-shot={shot ? "" : undefined}>
         <video ref={video} playsInline muted className={mirror ? "mirror" : undefined} hidden={Boolean(shot) || status === "blocked"} />
         {ghost && lastUrl && !shot && status === "ready" && <img className={`ghost${mirror ? " mirror" : ""}`} src={lastUrl} alt="" />}
-        {shotUrl && <img src={shotUrl} alt={`${POSES[pose]} photo abhi wali`} />}
-        {!shot && status === "starting" && <p>Camera khul raha hai</p>}
-        {!shot && status === "blocked" && <p>Camera nahi khula. Browser mein camera ki permission do, ya gallery se photo chuno.</p>}
+        {shotUrl && <img src={shotUrl} alt={`Your new ${POSES[pose].toLowerCase()} photo`} />}
+        {!shot && status === "starting" && <p>Camera is opening</p>}
+        {!shot && status === "blocked" && <p>The camera did not open. Allow camera access in your browser, or pick a photo from your gallery.</p>}
         {count !== null && <b className="count" role="status">{count}</b>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {shot ? (
         <div className="actions">
-          <button type="button" className="primary" onClick={() => onPhoto(shot)}>Ye photo rakho</button>
-          <button type="button" onClick={() => setShot(null)}>Dobara lo</button>
+          <button type="button" className="primary" onClick={() => onPhoto(shot)}>Keep this photo</button>
+          <button type="button" onClick={() => setShot(null)}>Take again</button>
         </div>
       ) : (
         <>
@@ -98,25 +98,25 @@ export default function Camera({pose, lastId, onPhoto, onSkip, onClose}) {
             <>
               <div className="camera-row">
                 <div role="group" aria-label="Timer">
-                  {DELAYS.map(value => <button key={value} type="button" aria-pressed={delay === value} onClick={() => setDelay(value)}>{value ? `${value} sec` : "Turant"}</button>)}
+                  {DELAYS.map(value => <button key={value} type="button" aria-pressed={delay === value} onClick={() => setDelay(value)}>{value ? `${value} sec` : "Off"}</button>)}
                 </div>
-                <button type="button" onClick={() => setFacing(mirror ? "environment" : "user")}>Camera palto</button>
-                {lastUrl && <button type="button" aria-pressed={ghost} onClick={() => setGhost(!ghost)}>Pichli photo upar</button>}
+                <button type="button" onClick={() => setFacing(mirror ? "environment" : "user")}>Switch camera</button>
+                {lastUrl && <button type="button" aria-pressed={ghost} onClick={() => setGhost(!ghost)}>Show last photo</button>}
               </div>
               <div className="actions">
                 {count === null
-                  ? <button type="button" className="primary" onClick={() => delay ? setCount(delay) : take(video.current)}>Photo lo</button>
-                  : <button type="button" className="primary" onClick={() => setCount(null)}>Timer roko</button>}
+                  ? <button type="button" className="primary" onClick={() => delay ? setCount(delay) : take(video.current)}>Take photo</button>
+                  : <button type="button" className="primary" onClick={() => setCount(null)}>Stop timer</button>}
               </div>
             </>
           )}
           <div className="actions">
             <label className="button">
-              Gallery se chuno
+              Pick from gallery
               <input type="file" accept="image/*" className="hidden" onChange={event => { if (event.target.files[0]) take(event.target.files[0]); event.target.value = ""; }} />
             </label>
-            {pose !== "front" && <button type="button" onClick={onSkip}>{POSES[pose]} chhodo</button>}
-            <button type="button" onClick={onClose}>Check-in band karo</button>
+            {pose !== "front" && <button type="button" onClick={onSkip}>Skip {POSES[pose].toLowerCase()}</button>}
+            <button type="button" onClick={onClose}>Stop check-in</button>
           </div>
         </>
       )}

@@ -6,17 +6,17 @@ export function readRupees(text) {
   return /^\d{1,7}$/.test(plain) ? Number(plain) : null;
 }
 
-export const nameError = text => (text.trim() ? "" : "Naam likhein.");
+export const nameError = text => (text.trim() ? "" : "Enter a name.");
 
 export function phoneError(text) {
-  if (!text.trim()) return "Phone number likhein.";
-  return cleanPhone(text) ? "" : "Mobile number 10 ank ka hota hai, 6 se 9 ke beech se shuru.";
+  if (!text.trim()) return "Enter a phone number.";
+  return cleanPhone(text) ? "" : "A mobile number has 10 digits and starts with 6, 7, 8 or 9.";
 }
 
 export function amountError(text, {zero = false} = {}) {
   const amount = readRupees(text);
-  if (amount === null) return "Poore rupaye mein likhein, jaise 1500.";
-  return amount || zero ? "" : "Rakam 0 se zyada honi chahiye.";
+  if (amount === null) return "Enter whole rupees, for example 1500.";
+  return amount || zero ? "" : "The amount must be more than 0.";
 }
 
 export function changedOnly(values, start) {

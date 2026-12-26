@@ -14,7 +14,7 @@ export async function savedBefore(q, values, memberId = null) {
     `select s.*, p.id as payment_id, p.amount as payment_amount from memberships s
      left join payments p on p.membership_id = s.id and p.request_id = s.request_id where s.request_id = $1`, [values.requestId]);
   if (!known) return null;
-  if (memberId !== null && known.member_id !== memberId) throw invalid({requestId: "Yeh requestId pehle use ho chuka hai."});
+  if (memberId !== null && known.member_id !== memberId) throw invalid({requestId: "This requestId has already been used."});
   const same = known.plan_id === values.planId && known.discount === values.discount &&
     (values.price === undefined || known.price === values.price) &&
     (values.startsOn === undefined || known.starts_on === values.startsOn) &&
@@ -22,7 +22,7 @@ export async function savedBefore(q, values, memberId = null) {
   if (!same) {
     const {id, member_id: owner, plan_name: planName, starts_on: startsOn, ends_on: endsOn, price, discount} = known;
     throw conflict({id, memberId: owner, planName, startsOn, endsOn, price, discount},
-      `Yeh membership pehle hi save ho chuki hai: ${planName}, ${rupees(price - discount)}. Member ka page dekhein.`);
+      `This membership is already saved: ${planName}, ${rupees(price - discount)}. See the member's page.`);
   }
   return {memberId: known.member_id, payment: known.payment_id ? await paymentById(q, known.payment_id) : null};
 }
@@ -30,10 +30,10 @@ export async function savedBefore(q, values, memberId = null) {
 /** Membership, its payment and the receipt number, inside the caller's transaction and with the member locked. */
 export async function saveMembership(ctx, q, memberId, values, at = name => name) {
   const {rows: [plan]} = await q.query("select id, name, unit, count, price, active from plans where id = $1", [values.planId]);
-  if (!plan) throw invalid({[at("planId")]: "Yeh plan nahi mila."});
-  if (!plan.active) throw invalid({[at("planId")]: "Yeh plan band hai. Doosra chunein."});
+  if (!plan) throw invalid({[at("planId")]: "This plan was not found."});
+  if (!plan.active) throw invalid({[at("planId")]: "This plan is switched off. Pick another."});
   const price = values.price ?? plan.price;
-  if (values.discount > price) throw invalid({[at("discount")]: "Discount price se zyada nahi ho sakta."});
+  if (values.discount > price) throw invalid({[at("discount")]: "The discount cannot be more than the price."});
   let {startsOn} = values;
   if (!startsOn) {
     const {rows: [{ends}]} = await q.query("select max(ends_on) as ends from memberships where member_id = $1 and cancelled_at is null", [memberId]);
@@ -65,7 +65,7 @@ export async function cancelMembership(ctx) {
   const values = parse(z.object({reason}), ctx.body);
   return ctx.db.tx(async q => {
     const {rows: [membership]} = await q.query("select member_id from memberships where id = $1", [ctx.params.id]);
-    if (!membership) throw notFound("Yeh membership nahi mili.");
+    if (!membership) throw notFound("This membership was not found.");
     const member = await lockMember(q, membership.member_id);
     // Its payments stay and show as advance. A second tap keeps the first time and reason.
     await q.query("update memberships set cancelled_at = $2::timestamptz, cancel_reason = $3 where id = $1 and cancelled_at is null",

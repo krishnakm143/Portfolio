@@ -14,8 +14,8 @@ import {useNotice} from "../ui/Notice.jsx";
 import {Page} from "../ui/Page.jsx";
 import {showPhone} from "./Reach.jsx";
 
-const LABELS = {name: "Naam", phone: "Phone", interest: "Kya chahiye", source: "Kahan se pata chala", nextFollowUpOn: "Agla call", notes: "Note"};
-const SOURCES = ["Dost ne bataya", "Instagram", "Google", "Board dekha", "Khud aaye"];
+const LABELS = {name: "Name", phone: "Phone", interest: "What they want", source: "How they heard about us", nextFollowUpOn: "Next call", notes: "Note"};
+const SOURCES = ["Told by a friend", "Instagram", "Google", "Saw the board", "Walked in"];
 
 const toValues = (lead = {}) => Object.fromEntries(
   Object.keys(LABELS).map(key => [key, (key === "phone" ? showPhone(lead.phone ?? "") : lead[key]) ?? ""])
@@ -32,8 +32,8 @@ function Duplicate({form}) {
     <div className="ask" role="alert">
       <p>{form.problem.message}</p>
       <div className="buttons">
-        <Link to={`/${existing.type === "lead" ? "enquiry" : "members"}/${existing.id}`} className="button">{existing.name} ko kholo</Link>
-        <Button busy={form.busy} busyText="Save ho raha hai" onClick={() => form.submit(null, {allowDuplicate: true})}>Phir bhi jodo</Button>
+        <Link to={`/${existing.type === "lead" ? "enquiry" : "members"}/${existing.id}`} className="button">Open {existing.name}</Link>
+        <Button busy={form.busy} busyText="Saving" onClick={() => form.submit(null, {allowDuplicate: true})}>Add anyway</Button>
       </div>
     </div>
   );
@@ -42,13 +42,13 @@ function Duplicate({form}) {
 function LeadFields({form, today}) {
   return (
     <>
-      <Field form={form} name="name" label="Naam" maxLength={80} autoCapitalize="words" />
+      <Field form={form} name="name" label="Name" maxLength={80} autoCapitalize="words" />
       <Field form={form} name="phone" label="Mobile number" type="tel" inputMode="tel" maxLength={20} />
       <Duplicate form={form} />
-      <Field form={form} name="interest" label="Kya chahiye" optional maxLength={100} placeholder="Jaise: weight loss, sirf subah" />
-      <Field form={form} name="source" label="Kahan se pata chala" optional maxLength={60} list="lead-sources" />
-      <Field form={form} name="nextFollowUpOn" label="Agla call kab" optional type="date" min={today}
-        hint="Us din yeh naam Aaj ki list mein aayega." />
+      <Field form={form} name="interest" label="What they want" optional maxLength={100} placeholder="For example: weight loss, mornings only" />
+      <Field form={form} name="source" label="How they heard about us" optional maxLength={60} list="lead-sources" />
+      <Field form={form} name="nextFollowUpOn" label="Next call" optional type="date" min={today}
+        hint="They will show up in your Today list on that day." />
       <Field form={form} name="notes" label="Note" optional as="textarea" rows={3} maxLength={1000} />
       <datalist id="lead-sources">{SOURCES.map(source => <option key={source} value={source} />)}</datalist>
     </>
@@ -66,20 +66,20 @@ export function NewLead() {
     done(answer) {
       saved(answer);
       go(`/enquiry/${answer.lead.id}`, {replace: true});
-      say(`${answer.lead.name} ki enquiry likh li.`);
+      say(`${answer.lead.name}'s enquiry saved.`);
     }
   });
   return (
-    <Page title="Nayi enquiry" backTo="/enquiry" className="page-form">
+    <Page title="New enquiry" backTo="/enquiry" className="page-form">
       <form className="wide-form" ref={form.formRef} onSubmit={form.submit} noValidate>
         {form.fromDraft && form.dirty && (
-          <p className="tip">Pichhli baar ka likha hua wapas aa gaya. <button type="button" className="text-button"
-            onClick={() => form.reset()}>Saaf karein</button></p>
+          <p className="tip">What you typed last time is back. <button type="button" className="text-button"
+            onClick={() => form.reset()}>Clear</button></p>
         )}
         <LeadFields form={form} today={today} />
         <Problem form={form} />
         <div className="buttons form-foot"><Button type="submit" look="primary" busy={form.busy}
-          busyText="Save ho raha hai">Enquiry jodein</Button></div>
+          busyText="Saving">Add enquiry</Button></div>
       </form>
     </Page>
   );
@@ -98,7 +98,7 @@ export function LeadForm({lead}) {
     done(answer) {
       saved(answer);
       back(`/enquiry/${lead.id}`);
-      say(`${answer.lead.name}: details save ho gayi.`);
+      say(`${answer.lead.name}: details saved.`);
     }
   });
   return (
@@ -109,8 +109,8 @@ export function LeadForm({lead}) {
         {conflict && <Conflict {...conflict} labels={LABELS} show={(value, key) => (key === "nextFollowUpOn" ? showDate(value) : value)} />}
         {!conflict && (
           <div className="buttons form-foot">
-            <Button onClick={() => { form.reset(); back(`/enquiry/${lead.id}`); }}>Rehne dein</Button>
-            <Button type="submit" look="primary" busy={form.busy} busyText="Save ho raha hai">Details save karein</Button>
+            <Button onClick={() => { form.reset(); back(`/enquiry/${lead.id}`); }}>Keep it</Button>
+            <Button type="submit" look="primary" busy={form.busy} busyText="Saving">Save details</Button>
           </div>
         )}
       </form>

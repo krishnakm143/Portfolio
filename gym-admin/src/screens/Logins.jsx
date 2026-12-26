@@ -33,21 +33,21 @@ function LoginDialog({login, onClose}) {
     done(answer) {
       onClose();
       saved();
-      say(`${answer.user.name}: login save ho gaya.`);
+      say(`${answer.user.name}: login saved.`);
     }
   });
   return (
-    <Dialog title={login ? `${login.name} ka login` : "Naya login"} onClose={onClose} dirty={form.dirty}>
+    <Dialog title={login ? `${login.name}'s login` : "New login"} onClose={onClose} dirty={form.dirty}>
       <form ref={form.formRef} onSubmit={form.submit} noValidate>
-        <Field form={form} name="name" label="Naam" maxLength={80} />
+        <Field form={form} name="name" label="Name" maxLength={80} />
         <Field form={form} name="username" label="Username" maxLength={30} autoCapitalize="none" autoCorrect="off" spellCheck="false" />
-        {login?.id !== user.id && <Choices form={form} name="role" label="Kaun hai" options={ROLES} />}
-        <p className="tip">Staff payment le sakte hain aur member jod sakte hain. Delete, payment cancel, plan, message aur login sirf owner badal sakte hain.</p>
-        <PasswordField form={form} name="password" label={login ? "Naya password" : "Password"} optional={Boolean(login)}
-          hint={login ? "Khaali chhodein to purana chalta rahega. Badla to unhe phir login karna hoga." : "Kam se kam 8 akshar. Unhe bata dein."} autoComplete="new-password" />
+        {login?.id !== user.id && <Choices form={form} name="role" label="Who is it" options={ROLES} />}
+        <p className="tip">Staff can take payments and add members. Only the owner can delete, cancel payments, or change plans, messages and logins.</p>
+        <PasswordField form={form} name="password" label={login ? "New password" : "Password"} optional={Boolean(login)}
+          hint={login ? "Leave empty to keep the old one. If you change it, they must log in again." : "At least 8 characters. Tell them what it is."} autoComplete="new-password" />
         <Problem form={form} />
         <div className="buttons dialog-foot"><Button type="submit" look="primary" busy={form.busy}
-          busyText="Save ho raha hai">Login save karein</Button></div>
+          busyText="Saving">Save login</Button></div>
       </form>
     </Dialog>
   );
@@ -58,18 +58,18 @@ function LoginLine({login, mine, onEdit}) {
   const turn = useAction(async () => {
     await patch(`/api/users/${login.id}`, {active: !login.active});
     saved();
-    say(login.active ? `${login.name}: login band. Har phone se logout ho gaya.` : `${login.name}: login phir chalu.`);
+    say(login.active ? `${login.name}: login switched off and logged out everywhere.` : `${login.name}: login switched on again.`);
   }, error => say(error.message));
   return (
     <li data-off={!login.active || undefined}>
       <div className="line-main">
-        <p><strong>{login.name}</strong>{mine ? " (aap)" : ""}</p>
-        <p className="quiet">{login.username}, {login.role === "owner" ? "owner" : "staff"}{login.active ? "" : ". Band hai"}</p>
+        <p><strong>{login.name}</strong>{mine ? " (you)" : ""}</p>
+        <p className="quiet">{login.username}, {login.role === "owner" ? "owner" : "staff"}{login.active ? "" : ". Switched off"}</p>
       </div>
       <div className="line-actions">
-        <Button look="quiet" aria-label={`${login.name} ka login badlein`} onClick={onEdit}>Badlein</Button>
-        {!mine && <Button look="quiet" aria-label={`${login.name} ka login ${login.active ? "band" : "chalu"} karein`} busy={turn.busy}
-          onClick={turn.run}>{login.active ? "Band karein" : "Chalu karein"}</Button>}
+        <Button look="quiet" aria-label={`Edit ${login.name}'s login`} onClick={onEdit}>Edit</Button>
+        {!mine && <Button look="quiet" aria-label={`Switch ${login.name}'s login ${login.active ? "off" : "on"}`} busy={turn.busy}
+          onClick={turn.run}>{login.active ? "Switch off" : "Switch on"}</Button>}
       </div>
     </li>
   );
@@ -80,7 +80,7 @@ export function Logins() {
   const {data, error, reload} = useData("/api/users");
   const [dialog, setDialog] = useState(null);
   return (
-    <Page title="Logins" backTo="/more" action={<Button look="primary" onClick={() => setDialog({})}>Login jodein</Button>}>
+    <Page title="Logins" backTo="/more" action={<Button look="primary" onClick={() => setDialog({})}>Add login</Button>}>
       {error && !data && <LoadError error={error} retry={reload} />}
       {!data && !error && <Loading rows={3} />}
       {data && <div className="register"><ul className="lines">{data.users.map(login => <LoginLine key={login.id} login={login}

@@ -6,7 +6,7 @@ import {liftSeries, oneRepMax} from "./records.js";
 import {currentKg, round, slopePerWeek, smooth, weightRate} from "./weights.js";
 
 const MAX_WEEKS = 104;
-const TOO_FAR = "Is speed se do saal se zyada lagenge. Pehle ek chhota goal rakho.";
+const TOO_FAR = "At this speed it will take more than two years. Set a smaller goal first.";
 
 export function trend(weights, today = weights.at(-1)?.date) {
   const rate = weights.length ? weightRate(weights, today) : null;
@@ -32,12 +32,12 @@ function weightEta(state, today) {
   const actual = weightRate(weights, today);
   let pace = (actual ?? targets(profile, kg).ratePerWeek) * direction;
   if (actual !== null) {
-    if (pace <= -0.05) return {problem: down ? "Weight abhi badh raha hai, jabki goal kam karna hai. Khana roz log karo." : "Weight abhi kam ho raha hai, jabki goal badhana hai. Thoda zyada khao."};
-    if (pace < 0.05) return {problem: `Weight abhi ruka hua hai. ${down ? "Khana roz log karo, calories hum adjust karenge." : "Roz ki calories poori karo, target hum adjust karenge."}`};
+    if (pace <= -0.05) return {problem: down ? "Your weight is going up, but your goal is to lose. Log your food every day." : "Your weight is going down, but your goal is to gain. Eat a little more."};
+    if (pace < 0.05) return {problem: `Your weight has stopped moving. ${down ? "Log your food every day and we will adjust your calories." : "Eat your full calories every day and we will adjust the target."}`};
     // Never promise a date that depends on losing faster than is safe.
     if (down) pace = Math.min(pace, kg * 0.01);
   }
-  if (pace <= 0) return {problem: "Calories pehle hi sabse kam safe level par hain. Thoda zyada chalo, date tab banegi."};
+  if (pace <= 0) return {problem: "Your calories are already at the lowest safe level. Walk a little more and a date will appear."};
   return arrive(Math.abs(goalKg - kg), pace, actual === null ? "plan" : "trend", today);
 }
 
@@ -47,7 +47,7 @@ const STEPS_A_WEEK = {new: 1, some: 0.5, regular: 0.25};
 function liftEta({profile, plan, sessions}, today) {
   const {liftGoal, experience} = profile;
   const move = exercise(liftGoal?.exerciseId);
-  if (!move) return {problem: "Settings mein jaakar ek lift ka goal chuno."};
+  if (!move) return {problem: "Go to Settings and pick a goal for one lift."};
   const series = liftSeries(sessions, move.id);
   if (series.some(({value}) => value >= liftGoal.target)) return {done: true};
 
@@ -56,8 +56,8 @@ function liftEta({profile, plan, sessions}, today) {
   const latest = Math.max(0, ...series.slice(-3).map(({value}) => value));
   if (recent.length >= 4 && daysBetween(recent[0].date, recent.at(-1).date) >= 14) {
     const pace = slopePerWeek(recent);
-    if (pace <= latest * -0.002) return {problem: `${move.name} abhi neeche ja raha hai. Neend, khana aur aaram check karo.`};
-    if (pace < latest * 0.001) return {problem: `${move.name} abhi ruka hua hai. Kuch hafte reps poore karne par dhyan do.`};
+    if (pace <= latest * -0.002) return {problem: `${move.name} is going down right now. Check your sleep, food and rest.`};
+    if (pace < latest * 0.001) return {problem: `${move.name} has stopped moving. Focus on finishing your reps for a few weeks.`};
     return arrive(liftGoal.target - latest, pace, "trend", today);
   }
 
@@ -69,6 +69,6 @@ function liftEta({profile, plan, sessions}, today) {
 }
 
 export function eta(state, today) {
-  if (!state.profile) return {problem: "Pehle apna goal set karo."};
+  if (!state.profile) return {problem: "Set your goal first."};
   return state.profile.goal === "strength" ? liftEta(state, today) : weightEta(state, today);
 }

@@ -1,10 +1,10 @@
 export const SECTIONS = [
-  {key: "followUps", title: "Aaj call karna tay tha", tone: "ink"},
-  {key: "due", title: "Fees baaki", tone: "red"},
-  {key: "ended", title: "Membership khatam", tone: "red"},
-  {key: "ending", title: "Jald khatam", tone: "yellow"},
-  {key: "missing", title: "Kai din se nahi aaye", tone: "ink"},
-  {key: "birthdays", title: "Aaj birthday", tone: "ink"}
+  {key: "followUps", title: "Calls planned for today", tone: "ink"},
+  {key: "due", title: "Fees due", tone: "red"},
+  {key: "ended", title: "Membership ended", tone: "red"},
+  {key: "ending", title: "Ending soon", tone: "yellow"},
+  {key: "missing", title: "Not seen for days", tone: "ink"},
+  {key: "birthdays", title: "Birthday today", tone: "ink"}
 ];
 
 const keyOf = (section, row) => `${section === "followUps" ? row.type : "member"}-${row.id}`;

@@ -10,7 +10,7 @@ import {messageText} from "../src/logic/message.js";
 
 const TODAY = "2026-12-26";
 const row = changes => ({
-  id: 1, name: "Asha Test", phone: "9000000001", planName: "1 mahina", endsOn: "2027-01-10", daysLeft: 15, due: 0, status: "active",
+  id: 1, name: "Asha Test", phone: "9000000001", planName: "1 month", endsOn: "2027-01-10", daysLeft: 15, due: 0, status: "active",
   lastVisit: null, birthDate: null, nextFollowUpOn: null, cameToday: false, ...changes
 });
 const lists = changes => ({
@@ -47,7 +47,7 @@ beforeEach(() => {
   history.replaceState(null, "", "/");
 });
 
-describe("Aaj ki list", () => {
+describe("Today list", () => {
   it("shows one person once, under the most urgent section", () => {
     const asha = row({due: 500, status: "ending", daysLeft: 3});
     const list = callList(lists({due: [asha], ending: [asha], birthdays: [asha]}));
@@ -58,7 +58,7 @@ describe("Aaj ki list", () => {
   });
 
   it("does not mix up a member and an enquiry with the same number", () => {
-    const list = callList(lists({due: [row({due: 500})], followUps: [{type: "lead", id: 1, name: "Enquiry", nextFollowUpOn: TODAY}]}));
+    const list = callList(lists({due: [row({due: 500})], followUps: [{type: "lead", id: 1, name: "Enquiries", nextFollowUpOn: TODAY}]}));
     expect(list.count).toBe(2);
   });
 
@@ -69,7 +69,7 @@ describe("Aaj ki list", () => {
   });
 });
 
-describe("Hisaab", () => {
+describe("Sums", () => {
   const plan = {id: 4, price: 2700};
   it("reads rupees as people type them", () => {
     expect(readRupees("₹1,20,000")).toBe(120000);
@@ -108,17 +108,17 @@ describe("Payment", () => {
     serve({"GET /api/session": session(), "GET /api/today": lists({due: [due]}), ...routes});
     render(<App />);
     fireEvent.click(await screen.findByRole("button", {name: "Payment Asha Test"}));
-    return screen.getByRole("dialog", {name: "Asha Test ka payment"});
+    return screen.getByRole("dialog", {name: "Payment from Asha Test"});
   };
 
   it("records a double tap once and shows the receipt", async () => {
     const dialog = await open({"POST /api/members/1/payments": {member: detail(), payment}});
-    const save = within(dialog).getByRole("button", {name: "₹1,200 save karein"});
+    const save = within(dialog).getByRole("button", {name: "Save ₹1,200"});
     fireEvent.click(save);
     fireEvent.click(save);
-    expect(await screen.findByText("Payment save ho gaya")).toBeTruthy();
+    expect(await screen.findByText("Payment saved")).toBeTruthy();
     expect(sentTo("POST", "/api/members/1/payments")).toHaveLength(1);
-    expect(screen.getByRole("link", {name: /WhatsApp par bhejein/}).href).toContain("wa.me/919000000001");
+    expect(screen.getByRole("link", {name: /Send on WhatsApp/}).href).toContain("wa.me/919000000001");
   });
 
   it("keeps the typed text after a failed save and repeats it with the same request ID", async () => {
@@ -130,12 +130,12 @@ describe("Payment", () => {
         return [200, {member: detail(), payment}];
       }
     });
-    fireEvent.change(within(dialog).getByLabelText("Kitne rupaye mile"), {target: {value: "700"}});
-    fireEvent.click(within(dialog).getByRole("button", {name: "₹700 save karein"}));
-    await within(dialog).findByText(/Internet nahi chal raha/);
-    expect(within(dialog).getByLabelText("Kitne rupaye mile").value).toBe("700");
-    fireEvent.click(within(dialog).getByRole("button", {name: "₹700 save karein"}));
-    await screen.findByText("Payment save ho gaya");
+    fireEvent.change(within(dialog).getByLabelText("Amount received"), {target: {value: "700"}});
+    fireEvent.click(within(dialog).getByRole("button", {name: "Save ₹700"}));
+    await within(dialog).findByText(/No internet/);
+    expect(within(dialog).getByLabelText("Amount received").value).toBe("700");
+    fireEvent.click(within(dialog).getByRole("button", {name: "Save ₹700"}));
+    await screen.findByText("Payment saved");
     const [first, second] = sentTo("POST", "/api/members/1/payments");
     expect(first.body.requestId).toBeTruthy();
     expect(second.body).toEqual(first.body);
@@ -144,26 +144,26 @@ describe("Payment", () => {
   it("asks for the login on top of the form and lets the save be repeated", async () => {
     let inside = false;
     const dialog = await open({
-      "POST /api/members/1/payments": () => (inside ? [200, {member: detail(), payment}] : [401, {error: "login", message: "Pehle login karein."}]),
+      "POST /api/members/1/payments": () => (inside ? [200, {member: detail(), payment}] : [401, {error: "login", message: "Log in first."}]),
       "POST /api/login": () => { inside = true; return [200, session()]; }
     });
-    fireEvent.change(within(dialog).getByLabelText("Kitne rupaye mile"), {target: {value: "800"}});
-    fireEvent.click(within(dialog).getByRole("button", {name: "₹800 save karein"}));
-    const login = await screen.findByRole("dialog", {name: "Phir se login karein"});
+    fireEvent.change(within(dialog).getByLabelText("Amount received"), {target: {value: "800"}});
+    fireEvent.click(within(dialog).getByRole("button", {name: "Save ₹800"}));
+    const login = await screen.findByRole("dialog", {name: "Log in again"});
     fireEvent.change(within(login).getByLabelText("Password"), {target: {value: "test-pass-1"}});
-    fireEvent.click(within(login).getByRole("button", {name: "Login karein"}));
-    await waitFor(() => expect(screen.queryByRole("dialog", {name: "Phir se login karein"})).toBe(null));
-    expect(within(dialog).getByLabelText("Kitne rupaye mile").value).toBe("800");
-    fireEvent.click(within(dialog).getByRole("button", {name: "₹800 save karein"}));
-    expect(await screen.findByText("Payment save ho gaya")).toBeTruthy();
+    fireEvent.click(within(login).getByRole("button", {name: "Log in"}));
+    await waitFor(() => expect(screen.queryByRole("dialog", {name: "Log in again"})).toBe(null));
+    expect(within(dialog).getByLabelText("Amount received").value).toBe("800");
+    fireEvent.click(within(dialog).getByRole("button", {name: "Save ₹800"}));
+    expect(await screen.findByText("Payment saved")).toBeTruthy();
   });
 
   it("does not throw typed text away on Escape", async () => {
     const dialog = await open({});
-    fireEvent.change(within(dialog).getByLabelText("Kitne rupaye mile"), {target: {value: "5"}});
+    fireEvent.change(within(dialog).getByLabelText("Amount received"), {target: {value: "5"}});
     fireEvent.keyDown(dialog, {key: "Escape"});
-    expect(within(dialog).getByText("Jo likha hai woh save nahi hua.")).toBeTruthy();
-    expect(within(dialog).getByLabelText("Kitne rupaye mile").value).toBe("5");
+    expect(within(dialog).getByText("What you typed is not saved.")).toBeTruthy();
+    expect(within(dialog).getByLabelText("Amount received").value).toBe("5");
   });
 });
 
@@ -174,16 +174,16 @@ describe("Member", () => {
       "GET /api/session": session(),
       "GET /api/members/1": {member: detail()},
       "PATCH /api/members/1": body => (body.version === 3
-        ? [409, {error: "conflict", message: "Badal gaya.", current: detail({version: 4, phone: "9000000009"})}]
+        ? [409, {error: "conflict", message: "Changed.", current: detail({version: 4, phone: "9000000009"})}]
         : [200, {member: detail({version: 5, name: body.name})}])
     });
     render(<App />);
-    fireEvent.change(await screen.findByLabelText("Naam"), {target: {value: "Asha Naya"}});
-    fireEvent.click(screen.getByRole("button", {name: "Details save karein"}));
+    fireEvent.change(await screen.findByLabelText("Name"), {target: {value: "Asha New"}});
+    fireEvent.click(screen.getByRole("button", {name: "Save details"}));
     expect(await screen.findByText("90000 00009")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", {name: "Mera save karein"}));
+    fireEvent.click(screen.getByRole("button", {name: "Save mine"}));
     await waitFor(() => expect(sentTo("PATCH", "/api/members/1")).toHaveLength(2));
-    expect(sentTo("PATCH", "/api/members/1")[1].body).toEqual({name: "Asha Naya", version: 4});
+    expect(sentTo("PATCH", "/api/members/1")[1].body).toEqual({name: "Asha New", version: 4});
   });
 
   it("offers cancel and delete to the owner only", async () => {
@@ -193,7 +193,7 @@ describe("Member", () => {
       serve({"GET /api/session": session(role), "GET /api/members/1": {member: detail({payments: [payment]})}});
       const {unmount} = render(<App />);
       await screen.findByRole("heading", {name: "Payments"});
-      expect(screen.queryAllByRole("button", {name: /cancel karein|delete karein/})).toHaveLength(count);
+      expect(screen.queryAllByRole("button", {name: /^Cancel the payment|^Delete/})).toHaveLength(count);
       unmount();
     }
   });

@@ -76,9 +76,9 @@ export default function LineChart({title, line, dots = [], goal = null, unit}) {
         <circle className="end" cx={x((point ?? last).date)} cy={y((point ?? last).value)} r="5" />
       </svg>
       <details>
-        <summary>Saare numbers dekho</summary>
+        <summary>See all numbers</summary>
         <table>
-          <thead><tr><th>Din</th><th>{unit}</th></tr></thead>
+          <thead><tr><th>Day</th><th>{unit}</th></tr></thead>
           <tbody>
             {[...(dots.length ? dots : line)].reverse().map(item => (
               <tr key={item.date}><td>{showDay(item.date)}</td><td>{showNumber(item.value)}</td></tr>

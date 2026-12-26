@@ -24,7 +24,7 @@ export function NoticeProvider({children}) {
   return (
     <Notice value={say}>
       {children}
-      <div className="notice-place" role={notice ? "region" : undefined} aria-label={notice ? "Sandesh" : undefined}
+      <div className="notice-place" role={notice ? "region" : undefined} aria-label={notice ? "Message" : undefined}
         onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
         onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
         <div role="status">{notice && <p key={notice.id} className="notice-text">{notice.text}</p>}</div>
@@ -32,7 +32,7 @@ export function NoticeProvider({children}) {
           ? <a className="notice-action" href={notice.action.href} target="_blank" rel="noopener noreferrer"
             onClick={() => setNotice(null)}>{notice.action.text}</a>
           : <button type="button" className="notice-action" onClick={() => { setNotice(null); setHeld(false); notice.action.run(); }}>{notice.action.text}</button>)}
-        {notice && <button type="button" className="notice-close" aria-label="Sandesh hatayein"
+        {notice && <button type="button" className="notice-close" aria-label="Close message"
           onClick={() => { setNotice(null); setHeld(false); }}><Icon name="close" size={20} /></button>}
       </div>
     </Notice>

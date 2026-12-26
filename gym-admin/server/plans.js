@@ -2,9 +2,9 @@ import {notFound} from "./http.js";
 import {flag, line, number, oneOf, parse, price, z} from "./validate.js";
 
 const fields = {
-  name: line(60, "Plan ka naam likhein."),
-  unit: oneOf(["month", "day"], "Mahina ya din chunein."),
-  count: number(1, 730, "1 se 730 tak likhein."),
+  name: line(60, "Enter the plan's name."),
+  unit: oneOf(["month", "day"], "Pick months or days."),
+  count: number(1, 730, "Enter 1 to 730."),
   price,
   active: flag
 };
@@ -33,6 +33,6 @@ export async function changePlan(ctx) {
        price = coalesce($5, price), active = coalesce($6, active) where id = $1 returning ${COLUMNS}`,
     [ctx.params.id, values.name ?? null, values.unit ?? null, values.count ?? null, values.price ?? null, values.active ?? null]
   );
-  if (!plan) throw notFound("Yeh plan nahi mila.");
+  if (!plan) throw notFound("This plan was not found.");
   return {plan};
 }

@@ -9,10 +9,10 @@ import {
   birthDate, flag, followUp, gender, id, joinedOn, line, membershipBody, number, paragraph, parse, phone, z
 } from "./validate.js";
 
-const DELETED_NAME = "Hataya gaya member";
+const DELETED_NAME = "Deleted member";
 
 const fields = today => ({
-  name: line(80, "Naam likhein."),
+  name: line(80, "Enter a name."),
   phone,
   gender,
   birthDate: birthDate(today),
@@ -59,7 +59,7 @@ const newMember = today => z.object({
   ...fields(today),
   joinedOn: joinedOn(today).default(today),
   allowDuplicate: flag.default(false),
-  leadId: id("Enquiry sahi nahi hai.").nullish(),
+  leadId: id("The enquiry is not valid.").nullish(),
   membership: membershipBody(today).nullish()
 });
 
@@ -70,7 +70,7 @@ export async function addMember(ctx) {
     let lead = null;
     if (values.leadId) {
       ({rows: [lead]} = await q.query("select id, member_id, notes from leads where id = $1 for update", [values.leadId]));
-      if (!lead) throw notFound("Yeh enquiry nahi mili.");
+      if (!lead) throw notFound("This enquiry was not found.");
     }
     if (values.membership) {
       await lock(q, `request ${values.membership.requestId}`);
@@ -81,7 +81,7 @@ export async function addMember(ctx) {
       const {rows: [joined]} = await q.query("select id, name, phone from members where id = $1", [lead.member_id]);
       // The same enquiry sent again after a lost reply. With a membership on it, something would go unsaved, so that is told.
       if (joined.phone === values.phone && !values.membership) return answer(q, joined.id);
-      throw conflict({id: joined.id, name: joined.name}, `Yeh enquiry pehle hi member ban chuki hai: ${joined.name}.`);
+      throw conflict({id: joined.id, name: joined.name}, `This enquiry is already a member: ${joined.name}.`);
     }
     if (!values.allowDuplicate) await refuseDuplicate(q, values.phone);
     const {rows: [{id: memberId}]} = await q.query(
@@ -118,7 +118,7 @@ export async function applyChanges(q, table, columns, current, {version, ...chan
     [current.id, ...changed.map(name => changes[name])]);
 }
 
-export const versionField = number(1, 2_147_483_647, "version chahiye.");
+export const versionField = number(1, 2_147_483_647, "version is missing.");
 
 export async function changeMember(ctx) {
   const {today} = ctx;
@@ -170,7 +170,7 @@ export async function deleteMember(ctx) {
 export async function membersFile(ctx) {
   const {rows} = await ctx.db.query(`${MEMBERS} order by lower(m.name), m.id`, [ctx.today]);
   return file(csv([
-    ["Naam", "Phone", "Status", "Plan", "Aakhri din", "Baaki", "Advance", "Join date", "Birthday", "Gender", "Pata", "Notes", "Aakhri visit"],
+    ["Name", "Phone", "Status", "Plan", "Last day", "Due", "Advance", "Join date", "Birthday", "Gender", "Address", "Notes", "Last visit"],
     ...rows.map(row => {
       const shown = toRow(row);
       return [shown.name, shown.phone, shown.status, shown.planName, shown.endsOn, shown.due, advanceOf(row), row.joined_on, shown.birthDate,

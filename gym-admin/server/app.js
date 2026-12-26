@@ -65,10 +65,10 @@ function routeFor(method, pathname) {
     const match = route.method === method && route.pattern.exec(pathname);
     if (match) return {...route, params: match.groups?.id ? {id: Number(match.groups.id)} : {}};
   }
-  throw notFound("Yeh page nahi mila.");
+  throw notFound("This page was not found.");
 }
 
-const NO_DATABASE = "Database abhi taiyaar nahi hai. Thodi der mein phir koshish karein.";
+const NO_DATABASE = "The database is not ready right now. Try again in a little while.";
 const UNREACHABLE = /^(ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|EPIPE|08|28|3D000|53|57P)/;
 const LOST = /^(timeout expired|timeout exceeded when trying to connect|Connection terminated)/;
 const unreachable = error => UNREACHABLE.test(error.code ?? "") || LOST.test(error.message ?? "") ||
@@ -112,8 +112,8 @@ export function createApp({db, env = {}, now = () => new Date()}) {
     const secure = isSecure(url);
     const token = readToken(request, secure);
     const user = await userOf(db, token, time);
-    if (route.access !== ANYONE && !user) throw new Refusal(401, "login", "Pehle login karein.");
-    if (route.access === OWNER && user.role !== "owner") throw new Refusal(403, "not_allowed", "Yeh sirf owner kar sakta hai.");
+    if (route.access !== ANYONE && !user) throw new Refusal(401, "login", "Log in first.");
+    if (route.access === OWNER && user.role !== "owner") throw new Refusal(403, "not_allowed", "Only the owner can do this.");
     const ctx = {
       db, env, ip, secure, token, user,
       now: time,
@@ -133,10 +133,10 @@ export function createApp({db, env = {}, now = () => new Date()}) {
     } catch (error) {
       if (error instanceof Refusal) return json(error.body, {status: error.status, headers: error.headers});
       // The same new thing saved by two requests at one moment: the database kept only the first.
-      if (error.code === "23505") return json({error: "conflict", message: "Yeh pehle hi save ho chuka hai. Page phir se kholein."}, {status: 409});
+      if (error.code === "23505") return json({error: "conflict", message: "This is already saved. Open the page again."}, {status: 409});
       report(error, `${request.method} ${new URL(request.url).pathname.replace(/\d+/g, ":id")}`);
       if (unreachable(error)) return json({error: "not_ready", message: NO_DATABASE}, {status: 503});
-      return json({error: "server", message: "Kuch gadbad ho gayi. Thodi der mein phir koshish karein."}, {status: 500});
+      return json({error: "server", message: "Something went wrong. Try again in a little while."}, {status: 500});
     }
   };
 }

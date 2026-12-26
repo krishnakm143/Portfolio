@@ -7,7 +7,7 @@ export function Field({form, name, label, hint, optional, as: Tag = "input", chi
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`field ${className}`}>
-      <label htmlFor={id}>{label}{optional && <span className="optional"> (chahein to)</span>}</label>
+      <label htmlFor={id}>{label}{optional && <span className="optional"> (optional)</span>}</label>
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <Tag id={id} name={name} value={form.values[name] ?? ""} autoComplete="off" aria-invalid={error ? true : undefined}
         aria-describedby={described} onChange={event => form.set(name, event.target.value)} onBlur={() => form.blur(name)} {...rest}>
@@ -27,7 +27,7 @@ export function Choices({form, name, label, options, optional, onPick}) {
   const error = form.errors[name];
   return (
     <fieldset className="field choices" data-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
-      <legend>{label}{optional && <span className="optional"> (chahein to)</span>}</legend>
+      <legend>{label}{optional && <span className="optional"> (optional)</span>}</legend>
       <div className="choice-row">
         {options.map(([value, text]) => (
           <label key={value} className="choice">
@@ -53,11 +53,11 @@ export function Problem({form, savedMember, plain = false, children}) {
       <div className="ask" role="alert">
         <p>{problem.message}</p>
         <div className="buttons"><Link to={`/members/${savedMember(problem.current)}`}
-          className="button">Member ka page kholein</Link>{children}</div>
+          className="button">Open member's page</Link>{children}</div>
       </div>
     );
   }
-  const text = problem.code === "login" && !plain ? "Login khatam ho gaya tha. Login karke phir save karein, likha hua yahin hai."
-    : problem.fields ? "Laal nishaan wali jagah theek karein, phir save karein." : problem.message;
+  const text = problem.code === "login" && !plain ? "Your login had expired. Log in, then save again. What you typed is still here."
+    : problem.fields ? "Fix the places marked in red, then save again." : problem.message;
   return <p className="problem" role="alert">{text}</p>;
 }

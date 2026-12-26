@@ -21,13 +21,13 @@ describe("memberships", () => {
   it("saves membership, payment and receipt together", async () => {
     const answer = await sell({startsOn: "2026-12-26", price: 1000, discount: 100, payment: {amount: 400, method: "upi", paidOn: "2026-12-25", note: "GPay"}});
     expect(answer.status).toBe(200);
-    expect(answer.body.member).toMatchObject({due: 500, advance: 0, status: "active", planName: "1 mahina", endsOn: "2027-01-25", daysLeft: 30});
+    expect(answer.body.member).toMatchObject({due: 500, advance: 0, status: "active", planName: "1 month", endsOn: "2027-01-25", daysLeft: 30});
     expect(answer.body.member.memberships).toEqual([{
-      id: 1, planId: plan.id, planName: "1 mahina", startsOn: "2026-12-26", endsOn: "2027-01-25", price: 1000, discount: 100, createdBy: "Desk",
+      id: 1, planId: plan.id, planName: "1 month", startsOn: "2026-12-26", endsOn: "2027-01-25", price: 1000, discount: 100, createdBy: "Desk",
       createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/), cancelledAt: null, cancelReason: ""
     }]);
     expect(answer.body.payment).toEqual({
-      id: 1, receiptNo: 1, memberId: member.id, memberName: "Asha", membershipId: 1, planName: "1 mahina", amount: 400, method: "upi", paidOn: "2026-12-25",
+      id: 1, receiptNo: 1, memberId: member.id, memberName: "Asha", membershipId: 1, planName: "1 month", amount: 400, method: "upi", paidOn: "2026-12-25",
       note: "GPay", createdBy: "Desk", createdAt: expect.any(String), cancelledAt: null, cancelReason: ""
     });
     expect(answer.body.member.payments).toEqual([answer.body.payment]);
@@ -101,21 +101,21 @@ describe("memberships", () => {
     expect(await fields({requestId: "x"})).toEqual(["requestId"]);
     expect(await fields({payment: {amount: 0, method: "cheque", paidOn: "2026-12-27"}})).toEqual(["payment.amount", "payment.method", "payment.paidOn"]);
     await gym.owner.patch(`/api/plans/${plan.id}`, {active: false});
-    expect((await sell()).body.fields.planId).toContain("band hai");
+    expect((await sell()).body.fields.planId).toContain("switched off");
     expect(await count("memberships")).toBe(0);
   });
 
   it("keeps the old name and price when the plan changes later", async () => {
     await sell();
-    await gym.owner.patch(`/api/plans/${plan.id}`, {name: "Naya naam", price: 5000});
-    expect((await gym.staff.get(`/api/members/${member.id}`)).body.member).toMatchObject({planName: "1 mahina", due: 1000});
+    await gym.owner.patch(`/api/plans/${plan.id}`, {name: "New name", price: 5000});
+    expect((await gym.staff.get(`/api/members/${member.id}`)).body.member).toMatchObject({planName: "1 month", due: 1000});
   });
 
   it("gives an archived member nothing until restored", async () => {
     await gym.staff.post(`/api/members/${member.id}/archive`);
     const answer = await sell();
     expect(answer.status).toBe(400);
-    expect(answer.body.message).toMatch(/archive.*wapas/i);
+    expect(answer.body.message).toMatch(/archive.*back/i);
     await gym.staff.post(`/api/members/${member.id}/restore`);
     expect((await sell()).status).toBe(200);
   });
@@ -123,11 +123,11 @@ describe("memberships", () => {
   it("cancels with a reason and shows the money as advance", async () => {
     const sold = (await sell({payment: {amount: 600, method: "cash"}})).body.member.memberships[0];
     expect((await gym.staff.post(`/api/memberships/${sold.id}/cancel`, {reason: "x"})).status).toBe(403);
-    expect((await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "  "})).body.fields).toEqual({reason: "Wajah likhein."});
-    const answer = await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "Galat plan"});
+    expect((await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "  "})).body.fields).toEqual({reason: "Enter a reason."});
+    const answer = await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "Wrong plan"});
     expect(answer.body.member).toMatchObject({due: 0, advance: 600, status: "none", planName: null, endsOn: null,
-      memberships: [{cancelReason: "Galat plan", cancelledAt: "2026-12-26T04:30:00.000Z"}], payments: [{amount: 600, cancelledAt: null}]});
-    expect((await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "Phir se"})).body).toEqual(answer.body);
+      memberships: [{cancelReason: "Wrong plan", cancelledAt: "2026-12-26T04:30:00.000Z"}], payments: [{amount: 600, cancelledAt: null}]});
+    expect((await gym.owner.post(`/api/memberships/${sold.id}/cancel`, {reason: "Again"})).body).toEqual(answer.body);
     // The advance goes against the next membership.
     expect((await sell()).body.member).toMatchObject({due: 400, advance: 0});
   });
@@ -163,7 +163,7 @@ describe("payments", () => {
 
   it("refuses wrong amounts, methods and dates", async () => {
     for (const [name, value] of [["amount", 0], ["amount", -5], ["amount", 1.5], ["amount", "500"], ["amount", 1e9], ["amount", null], ["method", "gold"],
-      ["paidOn", "2026-12-27"], ["paidOn", "kal"], ["requestId", undefined]]) {
+      ["paidOn", "2026-12-27"], ["paidOn", "tomorrow"], ["requestId", undefined]]) {
       expect((await pay({[name]: value})).body.fields).toHaveProperty(name);
     }
     expect(await count("payments")).toBe(0);
@@ -175,7 +175,7 @@ describe("payments", () => {
     expect((await gym.staff.post(`/api/payments/${payment.id}/cancel`, {reason: "x"})).status).toBe(403);
     const answer = await gym.owner.post(`/api/payments/${payment.id}/cancel`, {reason: "Do baar likha"});
     expect(answer.body.member).toMatchObject({due: 1000, payments: [{id: payment.id, amount: 1000, cancelReason: "Do baar likha", cancelledAt: "2026-12-26T04:30:00.000Z"}]});
-    expect((await gym.owner.post(`/api/payments/${payment.id}/cancel`, {reason: "Aur"})).body).toEqual(answer.body);
+    expect((await gym.owner.post(`/api/payments/${payment.id}/cancel`, {reason: "More"})).body).toEqual(answer.body);
     expect((await gym.staff.get("/api/payments")).body).toMatchObject({total: 1, sum: 0, byMethod: {cash: 0}});
     expect((await gym.staff.get("/api/today")).body.totals).toMatchObject({collectedToday: 0, collectedMonth: 0, due: 1000});
   });
@@ -192,7 +192,7 @@ describe("payments", () => {
     expect(await list("from=2026-12-01&to=2026-12-25")).toMatchObject({total: 1, sum: 200});
     expect(await list("method=cash")).toMatchObject({total: 1, sum: 100});
     expect(await list("offset=50")).toMatchObject({payments: [], total: 3, sum: 600});
-    expect((await list("from=kal")).fields).toHaveProperty("from");
+    expect((await list("from=tomorrow")).fields).toHaveProperty("from");
     expect((await list("method=gold")).fields).toHaveProperty("method");
     const file = await gym.owner.get("/api/payments.csv?from=2026-12-01");
     expect(file.text.split("\r\n")).toHaveLength(4);

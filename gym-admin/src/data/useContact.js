@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {readDraft, writeDraft} from "./drafts.js";
 
-// Which "Kya hua?" form is open for a person. Kept in storage, so it is still there
+// Which "What happened?" form is open for a person. Kept in storage, so it is still there
 // when the phone comes back from the call, even if the browser reloaded the page.
 export function useContact(key, place) {
   const openKey = `open:${key}`;

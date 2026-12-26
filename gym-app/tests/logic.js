@@ -266,13 +266,13 @@ describe("prescribe", () => {
   const bench = item("bench-press");
 
   it("starts careful the first time", () => {
-    expect(next(bench, [])).toEqual({weight: 42.5, reps: 10, sets: 3, why: "Pehli baar hai, isliye halka weight"});
+    expect(next(bench, [])).toEqual({weight: 42.5, reps: 10, sets: 3, why: "First time, so we start light"});
     expect(next(item("plank", 30), [])).toMatchObject({weight: null, reps: 30});
   });
 
   it("adds a step after every rep was done", () => {
     expect(next(bench, [workout("2026-12-23", "bench-press", 60, [10, 10, 10])]))
-      .toEqual({weight: 62.5, reps: 10, sets: 3, why: "Pichli baar saare reps poore, isliye +2.5 kg"});
+      .toEqual({weight: 62.5, reps: 10, sets: 3, why: "All reps done last time, so +2.5 kg"});
     expect(next(item("barbell-squat"), [workout("2026-12-23", "barbell-squat", 80, [10, 12, 10])]).weight).toBe(85);
     expect(next(item("leg-press"), [workout("2026-12-23", "leg-press", 100, [10, 10, 10])]).weight).toBe(105);
     expect(next(item("dumbbell-curl"), [workout("2026-12-23", "dumbbell-curl", 7.5, [10, 10, 10])]).weight).toBe(10);
@@ -286,7 +286,7 @@ describe("prescribe", () => {
 
   it("drops 10% after two misses in a row at one weight, rounded down", () => {
     const missed = [workout("2026-12-20", "bench-press", 60, [10, 9, 8]), workout("2026-12-23", "bench-press", 60, [10, 10, 7])];
-    expect(next(bench, missed)).toMatchObject({weight: 52.5, why: "Do baar reps reh gaye, isliye 7.5 kg kam karke phir badhenge"});
+    expect(next(bench, missed)).toMatchObject({weight: 52.5, why: "Missed reps twice, so 7.5 kg lighter, then we build up again"});
     expect(next(item("deadlift"), missed.map(session => ({...session, items: [{...session.items[0], exerciseId: "deadlift"}]}))).weight).toBe(50);
   });
 
@@ -301,13 +301,13 @@ describe("prescribe", () => {
 
   it("never drops below an empty bar or the lightest dumbbell", () => {
     const missed = (id, kg) => [workout("2026-12-20", id, kg, [8, 8, 8]), workout("2026-12-23", id, kg, [8, 8, 8])];
-    expect(next(bench, missed("bench-press", 20))).toMatchObject({weight: 20, why: "Ye sabse kam weight hai, isi par reps poore karo"});
+    expect(next(bench, missed("bench-press", 20))).toMatchObject({weight: 20, why: "This is the lightest weight, so finish your reps here"});
     expect(next(item("lateral-raise"), missed("lateral-raise", 2.5)).weight).toBe(2.5);
   });
 
   it("comes back 10% lower after a long break, even after a perfect workout", () => {
     const sessions = [workout("2026-10-26", "bench-press", 80, [10, 10, 10])];
-    expect(next(bench, sessions)).toMatchObject({weight: 70, why: "61 din baad wapas aaye ho, isliye 10 kg kam se shuru"});
+    expect(next(bench, sessions)).toMatchObject({weight: 70, why: "Back after 61 days, so we start 10 kg lighter"});
     expect(next(bench, sessions, "2026-11-16").weight).toBe(82.5);
     expect(next(bench, sessions, "2026-11-17").weight).toBe(70);
     expect(next(item("push-up"), [workout("2026-10-26", "push-up", null, [20, 20, 20], {reps: 20})]).reps).toBe(18);
@@ -316,7 +316,7 @@ describe("prescribe", () => {
 
   it("goes by the weight that was really lifted", () => {
     expect(next(bench, [workout("2026-12-23", "bench-press", [60, 60, 50], [10, 10, 10])]))
-      .toMatchObject({weight: 52.5, why: "Pichli baar 50 kg par saare reps poore, isliye +2.5 kg"});
+      .toMatchObject({weight: 52.5, why: "All reps done last time at 50 kg, so +2.5 kg"});
     expect(next(bench, [workout("2026-12-23", "bench-press", 65, [10, 10, 10], {weight: 60})]).weight).toBe(67.5);
     expect(next(bench, [workout("2026-12-23", "bench-press", [60, 60, 20], [10, 10, null])]).weight).toBe(60);
   });
@@ -324,12 +324,12 @@ describe("prescribe", () => {
   it("ignores a workout where the exercise was not done", () => {
     const sessions = [workout("2026-12-20", "bench-press", 60, [10, 10, 10]), workout("2026-12-23", "bench-press", 62.5, [null, null, null])];
     expect(next(bench, sessions).weight).toBe(62.5);
-    expect(next(item("barbell-row"), sessions).why).toContain("Pehli baar");
+    expect(next(item("barbell-row"), sessions).why).toContain("First time");
   });
 
   it("moves reps and seconds when there is no weight", () => {
     const pushups = (date, target, reps) => workout(date, "push-up", null, reps, {reps: target});
-    expect(next(item("push-up"), [pushups("2026-12-23", 10, [10, 10, 10])])).toEqual({weight: null, reps: 11, sets: 3, why: "Pichli baar saare reps poore, isliye +1 rep"});
+    expect(next(item("push-up"), [pushups("2026-12-23", 10, [10, 10, 10])])).toEqual({weight: null, reps: 11, sets: 3, why: "All reps done last time, so +1 rep"});
     expect(next(item("push-up"), [pushups("2026-12-23", 10, [15, 14, 13])]).reps).toBe(14);
     expect(next(item("push-up"), [pushups("2026-12-23", 12, [12, 10, 6])]).reps).toBe(12);
     expect(next(item("push-up"), [pushups("2026-12-20", 12, [12, 10, 6]), pushups("2026-12-23", 12, [12, 11, 8])]).reps).toBe(10);
@@ -419,7 +419,7 @@ describe("targets", () => {
   });
 
   it("stops the cut or the bulk at the goal weight", () => {
-    expect(targets(CUTTING, 72)).toMatchObject({ratePerWeek: 0, note: expect.stringContaining("Goal weight")});
+    expect(targets(CUTTING, 72)).toMatchObject({ratePerWeek: 0, note: expect.stringContaining("goal weight")});
     expect(targets(MAN, 85).ratePerWeek).toBe(0);
   });
 
@@ -449,7 +449,7 @@ describe("weekly calorie review", () => {
   it("closes half of the gap, and says why", () => {
     const slow = review(CUTTING, -0.2);
     expect(slow).toMatchObject({kcal: 1950, delta: -100});
-    expect(slow.why).toContain("0.2 kg/hafta kam ho raha hai");
+    expect(slow.why).toContain("dropping 0.2 kg a week");
     expect(review(CUTTING, -0.9)).toMatchObject({kcal: 2250, delta: 200});
     expect(review(MAN, 0, {calories: {kcal: 2800, setOn: "2026-12-01", history: []}})).toMatchObject({kcal: 2900, delta: 100});
     expect(review(MAN, 0.6, {calories: {kcal: 2800, setOn: "2026-12-01", history: []}})).toMatchObject({kcal: 2600, delta: -200});
@@ -515,10 +515,10 @@ describe("trend and goal date", () => {
   });
 
   it("says so when the weight stands still, goes the wrong way, or the goal is too far", () => {
-    expect(eta(stateOf(CUTTING, {weights: weighIns(80, 0.4)}), TODAY).problem).toContain("badh raha hai");
-    expect(eta(stateOf(MAN, {weights: weighIns(80, -0.4)}), TODAY).problem).toContain("kam ho raha hai");
-    expect(eta(stateOf(CUTTING, {weights: weighIns(80, 0)}), TODAY).problem).toContain("ruka hua");
-    expect(eta(stateOf(CUTTING, {weights: weighIns(80, -0.06)}), TODAY).problem).toContain("do saal");
+    expect(eta(stateOf(CUTTING, {weights: weighIns(80, 0.4)}), TODAY).problem).toContain("is going up");
+    expect(eta(stateOf(MAN, {weights: weighIns(80, -0.4)}), TODAY).problem).toContain("is going down");
+    expect(eta(stateOf(CUTTING, {weights: weighIns(80, 0)}), TODAY).problem).toContain("has stopped moving");
+    expect(eta(stateOf(CUTTING, {weights: weighIns(80, -0.06)}), TODAY).problem).toContain("two years");
     expect(eta(stateOf({...CUTTING, age: 16}, {weights: weighIns(80, -0.5)}), TODAY).problem).toContain("18");
   });
 
@@ -532,7 +532,7 @@ describe("trend and goal date", () => {
     // 80 kg for 5 is 93.3 for one rep, and it grew 2.9 a week.
     expect(eta(stateOf(STRONG, {sessions: lifts([72.5, 75, 77.5, 80])}), TODAY)).toEqual({date: "2027-01-12", weeks: 3, basis: "trend"});
     expect(eta(stateOf(STRONG, {sessions: lifts([90])}), TODAY)).toEqual({done: true});
-    expect(eta(stateOf(STRONG, {sessions: lifts([80, 80, 80, 80])}), TODAY).problem).toContain("ruka hua");
+    expect(eta(stateOf(STRONG, {sessions: lifts([80, 80, 80, 80])}), TODAY).problem).toContain("has stopped moving");
     expect(eta(stateOf(STRONG, {sessions: lifts([80, 77.5, 75, 72.5])}), TODAY).problem).toContain("neeche");
     expect(eta(stateOf(STRONG), TODAY)).toMatchObject({basis: "plan", weeks: 41});
     expect(eta(stateOf(STRONG, {sessions: lifts([80])}), TODAY)).toEqual({date: "2027-02-02", weeks: 6, basis: "plan"});
@@ -673,14 +673,14 @@ describe("checkProfile", () => {
   });
 
   it("refuses a goal weight that is unsafe or in the wrong direction", () => {
-    expect(errorsOf({goalKg: "81"}).goalKg).toContain("se kam hona");
-    expect(errorsOf({goalKg: "80,5"}).goalKg).toContain("se kam hona");
-    expect(errorsOf({goalKg: ""}).goalKg).toContain("30 se 300");
+    expect(errorsOf({goalKg: "81"}).goalKg).toContain("must be lower");
+    expect(errorsOf({goalKg: "80,5"}).goalKg).toContain("must be lower");
+    expect(errorsOf({goalKg: ""}).goalKg).toContain("30 to 300");
     expect(errorsOf({goalKg: "56"}).goalKg).toContain("57 kg");
     expect(errorsOf({goalKg: "57"})).toEqual({});
-    expect(errorsOf({goal: "muscle", goalKg: "78"}).goalKg).toContain("zyada hona");
+    expect(errorsOf({goal: "muscle", goalKg: "78"}).goalKg).toContain("must be higher");
     expect(errorsOf({goal: "muscle", startKg: "50", goalKg: "55"}).goalKg).toContain("57 kg");
-    expect(errorsOf({startKg: "55", goalKg: "52"}).goal).toContain("pehle hi kam");
+    expect(errorsOf({startKg: "55", goalKg: "52"}).goal).toContain("already light");
   });
 
   it("needs a lift that fits for strength, and still gives the rest of the profile", () => {
@@ -689,7 +689,7 @@ describe("checkProfile", () => {
     expect(Object.keys(open.errors)).toEqual(["liftGoal"]);
     expect(open.profile).toMatchObject({goal: "strength", liftGoal: null});
     expect(errorsOf({...strong, liftGoal: {exerciseId: "bench-press", target: ""}}).liftGoal).toContain("kg");
-    expect(errorsOf({...strong, equipment: "none", liftGoal: {exerciseId: "bench-press", target: "80"}}).liftGoal).toContain("saaman");
+    expect(errorsOf({...strong, equipment: "none", liftGoal: {exerciseId: "bench-press", target: "80"}}).liftGoal).toContain("equipment");
     expect(errorsOf({...strong, liftGoal: {exerciseId: "nope", target: "80"}})).toHaveProperty("liftGoal");
     expect(errorsOf({...strong, equipment: "none", liftGoal: {exerciseId: "push-up", target: "30"}})).toEqual({});
   });
@@ -703,18 +703,18 @@ describe("checkBackup", () => {
       sessions: [workout("2026-12-20", "bench-press", 60, [10, 9, null]), workout("2026-12-22", "plank", null, [30, 30, 20])],
       weights: [{date: "2026-12-20", kg: 80.4}, {date: "2026-12-24", kg: 80}],
       food: {"2026-12-24": [{id: "x1", name: "Roti", kcal: 110, protein: 3}]},
-      calories: {kcal: 2050, setOn: "2026-12-20", history: [{date: "2026-12-20", kcal: 2050, delta: -100, why: "Weight ruka hua hai"}]},
+      calories: {kcal: 2050, setOn: "2026-12-20", history: [{date: "2026-12-20", kcal: 2050, delta: -100, why: "Weight has stopped"}]},
       checkins: [
         {id: "c1", date: "2026-12-12", poses: ["front", "side"], result: null, resultError: null, applied: false},
         {id: "c2", date: "2026-12-19", poses: ["front"], resultError: null, applied: true, result: {
-          status: "ok", message: "Theek hai.", areas: [{area: "waist", change: "same", note: "Same"}], suggestion: {muscle: "chest", sets: 1, why: "Thoda aur."}, tip: "So jao.", left: 1
+          status: "ok", message: "All good.", areas: [{area: "waist", change: "same", note: "Same"}], suggestion: {muscle: "chest", sets: 1, why: "A little more."}, tip: "Sleep.", left: 1
         }}
       ],
       settings: {accessCode: "", consentOn: "2026-12-12"}
     });
     state.active = startSession(state, TODAY, "2026-12-26T06:00:00.000Z");
     const photos = [["c1", "front"], ["c1", "side"], ["c2", "front"]].map(([checkinId, pose]) => ({checkinId, pose, dataUrl: JPEG}));
-    return JSON.parse(JSON.stringify({app: "agla-rep", version: 1, exportedOn: TODAY, state, photos}));
+    return JSON.parse(JSON.stringify({app: "next-rep", version: 1, exportedOn: TODAY, state, photos}));
   }
   const broken = change => {
     const json = backup();
@@ -733,10 +733,10 @@ describe("checkBackup", () => {
   });
 
   it("refuses files from elsewhere without throwing", () => {
-    for (const json of [null, undefined, 5, "text", [], {}, {app: "other"}, {app: "agla-rep"}, {app: "agla-rep", version: 1}, {app: "agla-rep", version: 1, state: [], photos: []}]) {
+    for (const json of [null, undefined, 5, "text", [], {}, {app: "other"}, {app: "next-rep"}, {app: "next-rep", version: 1}, {app: "next-rep", version: 1, state: [], photos: []}]) {
       expect(checkBackup(json)).toEqual({ok: false, error: expect.any(String)});
     }
-    expect(broken(json => { json.version = 2; }).error).toContain("naye version");
+    expect(broken(json => { json.version = 2; }).error).toContain("newer version");
   });
 
   it("refuses when any part is missing or has the wrong type", () => {

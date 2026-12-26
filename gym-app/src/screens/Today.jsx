@@ -22,8 +22,8 @@ function StreakLine({state, today}) {
   const {weeks, thisWeek} = streak(state.sessions, state.profile.daysPerWeek, today);
   return (
     <p className="lead">
-      Is hafte {thisWeek} / {state.profile.daysPerWeek} workout.
-      {weeks > 0 && ` ${weeks} hafte se lagataar poora.`}
+      {thisWeek} of {state.profile.daysPerWeek} workouts this week.
+      {weeks > 0 && ` Target reached ${weeks} ${weeks === 1 ? "week" : "weeks"} in a row.`}
     </p>
   );
 }
@@ -62,16 +62,16 @@ function Finished({session, state, today}) {
   const planned = state.plan.days.flatMap(day => day.items);
   return (
     <section>
-      <p className="lead">{session.dayName}: {sets} sets poore.</p>
+      <p className="lead">{session.dayName}: {sets} sets done.</p>
       {records.length > 0 && (
         <div className="record">
-          <h2>Naya record</h2>
+          <h2>New record</h2>
           {records.map(({exerciseId, value, unit}) => (
-            <p key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b>{unit === "kg" && " (ek rep ka andaaza)"}</p>
+            <p key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b>{unit === "kg" && " (estimated one-rep best)"}</p>
           ))}
         </div>
       )}
-      <h2>Agli baar</h2>
+      <h2>Next time</h2>
       <ul className="moves why">
         {session.items.filter(item => item.sets.some(set => set.done)).map(item => {
           const move = exercise(item.exerciseId);
@@ -104,10 +104,10 @@ export default function Today({state, today}) {
   if (done && !again) {
     return (
       <>
-        <Header today={today}>Aaj ka workout ho gaya</Header>
+        <Header today={today}>Today's workout is done</Header>
         <StreakLine state={state} today={today} />
         <Finished session={done} state={state} today={today} />
-        <div className="actions"><button type="button" onClick={() => setAgain(true)}>Agla workout dekho</button></div>
+        <div className="actions"><button type="button" onClick={() => setAgain(true)}>See next workout</button></div>
       </>
     );
   }
@@ -116,10 +116,10 @@ export default function Today({state, today}) {
       <Header today={today}>{day.name}</Header>
       <StreakLine state={state} today={today} />
       {condition && !doctorOk && (
-        <p className="note">Tumne medical condition batayi hai. Shuru karne se pehle doctor se poochho. Doctor haan bole to Settings mein bata do.</p>
+        <p className="note">You told us about a medical condition. Ask a doctor before you start. If they say yes, update it in Settings.</p>
       )}
       <Preview state={state} today={today} hero />
-      <div className="actions sticky"><button type="button" className="primary" onClick={begin}>Workout shuru karo</button></div>
+      <div className="actions sticky"><button type="button" className="primary" onClick={begin}>Start workout</button></div>
     </>
   );
 }

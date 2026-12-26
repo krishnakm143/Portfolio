@@ -15,62 +15,62 @@ const cleaned = clean => value => (blank(value) ? "" : typeof value === "string"
 /** One line of text. With `need`, that message is shown when it is empty. */
 export const line = (max, need) => z.preprocess(
   cleaned(text => tidy(text).replace(/\s+/g, " ")),
-  z.string(say("Yahan text likhein.")).min(need ? 1 : 0, say(need ?? "")).max(max, say(`${max} akshar se chhota rakhein.`))
+  z.string(say("Enter some text here.")).min(need ? 1 : 0, say(need ?? "")).max(max, say(`Keep this under ${max} characters.`))
 );
 
 export const paragraph = max => z.preprocess(
   cleaned(tidy),
-  z.string(say("Yahan text likhein.")).max(max, say(`${max} akshar se chhota rakhein.`))
+  z.string(say("Enter some text here.")).max(max, say(`Keep this under ${max} characters.`))
 );
 
 export const phone = z.preprocess(
   value => cleanPhone(typeof value === "number" ? String(value) : value) ?? "",
-  z.string().min(10, say("10 ank ka sahi mobile number likhein."))
+  z.string().min(10, say("Enter a valid 10-digit mobile number."))
 );
 
 export const oneOf = (values, message) => z.enum(values, say(message));
-export const flag = z.boolean(say("Haan ya na chunein."));
+export const flag = z.boolean(say("Pick yes or no."));
 export const number = (min, max, message) => z.number(say(message)).int(say(message)).min(min, say(message)).max(max, say(message));
-export const price = number(0, MAX_RUPEES, "Poore rupaye likhein, 0 se 10,00,000 tak.");
-export const amount = number(1, MAX_RUPEES, "Poore rupaye likhein, 1 se 10,00,000 tak.");
+export const price = number(0, MAX_RUPEES, "Enter whole rupees, from 0 to 10,00,000.");
+export const amount = number(1, MAX_RUPEES, "Enter whole rupees, from 1 to 10,00,000.");
 export const id = message => number(1, 2_147_483_647, message);
 
 /** YYYY-MM-DD between two days. */
-export const day = (min, max, message = "Sahi date chunein.") =>
-  z.string(say("Sahi date chunein.")).refine(isDay, {...say("Sahi date chunein."), abort: true})
+export const day = (min, max, message = "Pick a valid date.") =>
+  z.string(say("Pick a valid date.")).refine(isDay, {...say("Pick a valid date."), abort: true})
     .refine(value => value >= min && value <= max, say(message));
 
 /** Empty text and null both clear the value. */
 export const clearable = schema => z.preprocess(value => (blank(value) ? null : value), schema.nullable());
 
-export const requestId = z.string(say("requestId chahiye.")).regex(/^[\w-]{8,64}$/, say("requestId sahi nahi hai."));
-export const reason = line(200, "Wajah likhein.");
-export const gender = clearable(oneOf(["male", "female", "other"], "List mein se chunein."));
-export const birthDate = today => clearable(day("1900-01-01", today, "Birthday aage ki date nahi ho sakti."));
-export const joinedOn = today => day("1990-01-01", addDays(today, 366), "Join date sahi nahi lag rahi.");
-export const followUp = today => clearable(day(today, addDays(today, 731), "Aaj ya aage ki date chunein."));
+export const requestId = z.string(say("requestId is missing.")).regex(/^[\w-]{8,64}$/, say("requestId is not valid."));
+export const reason = line(200, "Enter a reason.");
+export const gender = clearable(oneOf(["male", "female", "other"], "Pick one from the list."));
+export const birthDate = today => clearable(day("1900-01-01", today, "A birthday cannot be in the future."));
+export const joinedOn = today => day("1990-01-01", addDays(today, 366), "That join date does not look right.");
+export const followUp = today => clearable(day(today, addDays(today, 731), "Pick today or a later date."));
 
 export const paymentFields = today => ({
   amount,
-  method: oneOf(PAYMENT_METHODS, "Payment ka tareeka chunein."),
-  paidOn: day("1990-01-01", today, "Payment ki date aage ki nahi ho sakti.").default(today),
+  method: oneOf(PAYMENT_METHODS, "Pick how they paid."),
+  paidOn: day("1990-01-01", today, "The payment date cannot be in the future.").default(today),
   note: line(200)
 });
 
 export const membershipBody = today => z.object({
-  planId: id("Plan chunein."),
-  startsOn: day("1990-01-01", addDays(today, 366), "Shuru ki date ek saal se aage nahi ho sakti.").optional(),
+  planId: id("Pick a plan."),
+  startsOn: day("1990-01-01", addDays(today, 366), "The start date cannot be more than a year away.").optional(),
   price: price.optional(),
   discount: price.default(0),
   requestId,
-  payment: z.object(paymentFields(today), say("Payment sahi nahi hai.")).nullish()
-}, say("Membership sahi nahi hai."));
+  payment: z.object(paymentFields(today), say("The payment is not valid.")).nullish()
+}, say("The membership is not valid."));
 
 export const contactBody = today => z.object({
-  memberId: id("Member sahi nahi hai.").nullish(),
-  leadId: id("Enquiry sahi nahi hai.").nullish(),
-  kind: oneOf(CONTACT_KINDS, "Call, WhatsApp ya visit chunein."),
-  outcome: oneOf(OUTCOMES, "Kya hua, yeh chunein."),
+  memberId: id("The member is not valid.").nullish(),
+  leadId: id("The enquiry is not valid.").nullish(),
+  kind: oneOf(CONTACT_KINDS, "Pick call, WhatsApp or visit."),
+  outcome: oneOf(OUTCOMES, "Pick what happened."),
   note: paragraph(1000),
   nextFollowUpOn: followUp(today)
 });
@@ -83,7 +83,7 @@ export function parse(schema, data) {
   for (const issue of result.error.issues) {
     if (issue.path.length) fields[issue.path.join(".")] ??= issue.message;
   }
-  throw new Refusal(400, "invalid", Object.values(fields)[0] ?? "Data sahi nahi hai.", {fields});
+  throw new Refusal(400, "invalid", Object.values(fields)[0] ?? "The data is not valid.", {fields});
 }
 
 export {z};

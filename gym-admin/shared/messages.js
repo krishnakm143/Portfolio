@@ -6,37 +6,37 @@ export const TEMPLATE_KINDS = ["due", "ending", "ended", "welcome", "receipt", "
 export const PLACEHOLDERS = ["name", "gym", "due", "end_date", "plan", "amount", "receipt", "days", "upi"];
 
 export const DEFAULT_TEMPLATES = {
-  due: `Namaste {name} ji,
-{gym} ki {due} fees baaki hai.
-UPI se bhej sakte ho: {upi}
-Payment ke baad screenshot yahin bhej dena. Dhanyavaad!`,
-  ending: `Namaste {name} ji,
-Aapki {gym} membership {end_date} ko khatam ho rahi hai.
+  due: `Hello {name},
+Your fee of {due} at {gym} is due.
+You can pay by UPI: {upi}
+Please send the payment screenshot here. Thank you!`,
+  ending: `Hello {name},
+Your {gym} membership ends on {end_date}.
 Plan: {plan}
-Aage bhi continue karna hai to bata dena, hum renew kar denge.`,
-  ended: `Namaste {name} ji,
-Aapki {gym} membership {end_date} ko khatam ho gayi thi.
-Wapas shuru karne ka mann ho to bata dena. Aapka intezaar hai!`,
-  welcome: `Namaste {name} ji, {gym} mein aapka swagat hai!
+Would you like to continue? Reply here and we will renew it.`,
+  ended: `Hello {name},
+Your {gym} membership ended on {end_date}.
+Reply here whenever you want to start again. We would love to have you back!`,
+  welcome: `Hello {name}, welcome to {gym}!
 Plan: {plan}
-Aakhri din: {end_date}
-Koi bhi sawaal ho to isi number par message kar dena.`,
-  receipt: `Namaste {name} ji,
-{amount} mil gaye. Dhanyavaad!
+Last day: {end_date}
+If you have any questions, message us on this number.`,
+  receipt: `Hello {name},
+We received {amount}. Thank you!
 Receipt no: {receipt}
 Plan: {plan}
-Aakhri din: {end_date}
-Baaki: {due}
+Last day: {end_date}
+Still due: {due}
 {gym}`,
-  birthday: `Janamdin mubarak ho {name} ji!
-{gym} ki poori team ki taraf se dher saari shubhkaamnayein.`,
-  missing: `Namaste {name} ji,
-Aap {days} din se gym nahi aaye. Sab theek hai na?
-Kal milte hain, thoda thoda karke phir se shuru karte hain.
+  birthday: `Happy birthday, {name}!
+Best wishes from the whole team at {gym}.`,
+  missing: `Hello {name},
+We have not seen you at the gym for {days} days. Is everything okay?
+Come in tomorrow and we will start again, one step at a time.
 {gym}`,
-  lead: `Namaste {name} ji,
-{gym} mein interest dikhane ke liye dhanyavaad!
-Ek baar aakar gym dekh lo, trial ke liye kab aana chahoge?`
+  lead: `Hello {name},
+Thank you for your interest in {gym}!
+Come and see the gym. When would you like to come for a trial?`
 };
 
 function shown(key, value) {

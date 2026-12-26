@@ -14,11 +14,11 @@ import {Plans} from "./Plans.jsx";
 import {Split} from "./Split.jsx";
 
 const PARTS = [
-  {key: "plans", name: "Plans", text: "Mahine, din aur fees", screen: Plans},
-  {key: "messages", name: "WhatsApp messages", text: "Har message apne shabdon mein", screen: Messages, owner: true},
-  {key: "gym", name: "Gym aur UPI", text: "Naam, phone, UPI ID", screen: Gym, owner: true},
-  {key: "logins", name: "Logins", text: "Staff aur owner", screen: Logins, owner: true},
-  {key: "password", name: "Password badlein", text: "Sirf aapka", screen: Password}
+  {key: "plans", name: "Plans", text: "Months, days and fees", screen: Plans},
+  {key: "messages", name: "WhatsApp messages", text: "Every message in your own words", screen: Messages, owner: true},
+  {key: "gym", name: "Gym and UPI", text: "Name, phone, UPI ID", screen: Gym, owner: true},
+  {key: "logins", name: "Logins", text: "Staff and owners", screen: Logins, owner: true},
+  {key: "password", name: "Change password", text: "Only yours", screen: Password}
 ];
 
 function Menu({selected}) {
@@ -38,12 +38,12 @@ function Menu({selected}) {
             </Link>
           </li>
         ))}
-        {owner && <li><a href="/api/members.csv" download><span><b>Members ki CSV</b><small>Excel mein kholne ke liye download</small></span></a></li>}
+        {owner && <li><a href="/api/members.csv" download><span><b>Members as CSV</b><small>Download to open in Excel</small></span></a></li>}
       </ul>
       <div className="who">
         <p><strong>{user.name}</strong>, {owner ? "owner" : "staff"}</p>
         {problem && <p className="problem" role="alert">{problem.message}</p>}
-        <Button busy={leaving.busy} busyText="Logout ho raha hai" onClick={leaving.run}>Logout karein</Button>
+        <Button busy={leaving.busy} busyText="Logging out" onClick={leaving.run}>Log out</Button>
       </div>
     </Page>
   );
@@ -54,5 +54,5 @@ export function More({part}) {
   const found = PARTS.find(({key}) => key === part);
   const Screen = found && (owner || !found.owner) ? found.screen : null;
   if (part && !Screen) return <Missing />;
-  return <Split list={<Menu selected={part} />} detail={Screen && <Screen key={part} />} hint="Baayein se chunein." />;
+  return <Split list={<Menu selected={part} />} detail={Screen && <Screen key={part} />} hint="Pick one on the left." />;
 }

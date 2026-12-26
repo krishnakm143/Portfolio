@@ -10,11 +10,11 @@ const TRIES = 5;
 const TRIES_PER_ADDRESS = 20;
 const WINDOW_MS = 15 * 60_000;
 
-export const username = line(30, "Username likhein.").transform(text => text.toLowerCase())
-  .refine(text => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(text), {error: "3 se 30 akshar: a-z, 0-9, dot, dash ya underscore."});
-export const newPassword = z.string({error: "Password likhein."})
-  .min(8, {error: "Password kam se kam 8 akshar ka rakhein."}).max(200, {error: "Password 200 akshar se chhota rakhein."});
-const typedPassword = z.string({error: "Password likhein."}).min(1, {error: "Password likhein."}).max(200, {error: "Password galat hai."});
+export const username = line(30, "Enter your username.").transform(text => text.toLowerCase())
+  .refine(text => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(text), {error: "Use 3 to 30 characters: a-z, 0-9, dot, dash or underscore."});
+export const newPassword = z.string({error: "Enter your password."})
+  .min(8, {error: "Use a password with at least 8 characters."}).max(200, {error: "Use a password shorter than 200 characters."});
+const typedPassword = z.string({error: "Enter your password."}).min(1, {error: "Enter your password."}).max(200, {error: "That password is wrong."});
 
 /**
  * Counts this try before the password is looked at, so a hundred tries sent at once cannot all pass the check.
@@ -44,7 +44,7 @@ async function countTry(ctx, names) {
   });
   if (waitUntil) {
     const seconds = Math.max(1, Math.ceil((waitUntil - ctx.now) / 1000));
-    throw new Refusal(429, "slow_down", `Bahut baar galat koshish hui. ${Math.ceil(seconds / 60)} minute baad phir koshish karein.`,
+    throw new Refusal(429, "slow_down", `Too many wrong tries. Try again in ${Math.ceil(seconds / 60)} minute${seconds > 60 ? "s" : ""}.`,
       {headers: {"retry-after": String(seconds)}});
   }
   await ctx.db.query("delete from login_attempts where at <= $1::timestamptz", [since]);
@@ -55,20 +55,20 @@ const forgetTries = (q, keys) =>
   q.query("delete from login_attempts where key in (select jsonb_array_elements_text($1::jsonb))", [JSON.stringify(keys)]);
 
 const setupBody = z.object({
-  setupKey: z.string({error: "Setup key likhein."}).min(1, {error: "Setup key likhein."}).max(500, {error: "Setup key galat hai."}),
-  gymName: line(80, "Gym ka naam likhein."),
-  name: line(80, "Apna naam likhein."),
+  setupKey: z.string({error: "Enter the setup key."}).min(1, {error: "Enter the setup key."}).max(500, {error: "That setup key is wrong."}),
+  gymName: line(80, "Enter the gym's name."),
+  name: line(80, "Enter your name."),
   username,
   password: newPassword
 });
 
 export async function setup(ctx) {
-  const done = () => new Refusal(403, "not_allowed", "Setup ho chuka hai. Login karein.");
+  const done = () => new Refusal(403, "not_allowed", "Setup is already done. Log in.");
   if (!(await sessionAnswer(ctx, null)).needsSetup) throw done();
-  if (!ctx.env.SETUP_KEY) throw new Refusal(503, "not_ready", "Server par SETUP_KEY set nahi hai. README dekhein.");
+  if (!ctx.env.SETUP_KEY) throw new Refusal(503, "not_ready", "SETUP_KEY is not set on the server. See the README.");
   const values = parse(setupBody, ctx.body);
   const keys = await countTry(ctx, []);
-  if (!sameSecret(values.setupKey, ctx.env.SETUP_KEY)) throw invalid({setupKey: "Setup key galat hai."});
+  if (!sameSecret(values.setupKey, ctx.env.SETUP_KEY)) throw invalid({setupKey: "That setup key is wrong."});
   const hash = await hashPassword(values.password);
   const user = await ctx.db.tx(async q => {
     await lock(q, "setup");
@@ -86,7 +86,7 @@ export async function setup(ctx) {
   return sessionAnswer(ctx, user);
 }
 
-const loginBody = z.object({username: line(60, "Username likhein.").transform(text => text.toLowerCase()), password: typedPassword});
+const loginBody = z.object({username: line(60, "Enter your username.").transform(text => text.toLowerCase()), password: typedPassword});
 
 export async function login(ctx) {
   const values = parse(loginBody, ctx.body);
@@ -95,7 +95,7 @@ export async function login(ctx) {
     "select id, name, username, role, active, password_hash from users where username = $1", [values.username]);
   const matches = await samePassword(values.password, found?.password_hash ?? NO_PASSWORD);
   if (!matches || !found?.active || !(await startSession(ctx, ctx.db, found.id, found.password_hash))) {
-    throw new Refusal(401, "login", "Username ya password galat hai.");
+    throw new Refusal(401, "login", "Wrong username or password.");
   }
   await forgetTries(ctx.db, keys);
   await ctx.db.query("delete from sessions where expires_at <= $1::timestamptz", [ctx.now.toISOString()]);
@@ -114,12 +114,12 @@ export async function changePassword(ctx) {
   const values = parse(passwordBody, ctx.body);
   const keys = await countTry(ctx, [`password:${ctx.user.id}`]);
   const {rows: [{password_hash: known}]} = await ctx.db.query("select password_hash from users where id = $1", [ctx.user.id]);
-  if (!(await samePassword(values.current, known))) throw invalid({current: "Abhi wala password galat hai."});
+  if (!(await samePassword(values.current, known))) throw invalid({current: "Your current password is wrong."});
   const hash = await hashPassword(values.next);
   await ctx.db.tx(async q => {
     await q.query("update users set password_hash = $2 where id = $1", [ctx.user.id, hash]);
     await endSessionsOf(q, ctx.user.id);
-    if (!(await startSession(ctx, q, ctx.user.id))) throw new Refusal(401, "login", "Login karein.");
+    if (!(await startSession(ctx, q, ctx.user.id))) throw new Refusal(401, "login", "Log in.");
     await forgetTries(q, keys);
   });
   return sessionAnswer(ctx);

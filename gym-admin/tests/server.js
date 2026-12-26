@@ -13,7 +13,7 @@ beforeEach(() => gym.clean());
 afterAll(() => gym.db.close());
 
 const cookieOf = answer => answer.cookie.split(";")[0];
-const PASSWORD = "sahi-password-1";
+const PASSWORD = "right-password-1";
 // The cost is written in the hash itself, so most tests can use a cheap one.
 const QUICK = `scrypt$16$8$1$c2FsdA==$${scryptSync(PASSWORD, "salt", 32, {N: 16, r: 8, p: 1}).toString("base64")}`;
 const withPassword = (id, hash = QUICK) => gym.db.query("update users set password_hash = $2 where id = $1", [id, hash]);
@@ -58,7 +58,7 @@ describe("every route", () => {
   it.each([["GET", "/api/members/999"], ["PATCH", "/api/members/999", {version: 1}], ["DELETE", "/api/members/999"], ["POST", "/api/members/999/archive"],
     ["POST", "/api/members/999/attendance"], ["POST", "/api/memberships/999/cancel", {reason: "x"}], ["POST", "/api/payments/999/cancel", {reason: "x"}],
     ["GET", "/api/leads/999"], ["PATCH", "/api/leads/999", {version: 1}], ["DELETE", "/api/leads/999"], ["PATCH", "/api/plans/999", {name: "x"}],
-    ["PATCH", "/api/users/999", {name: "x"}], ["GET", "/api/kuch-aur"], ["POST", "/api/today"], ["GET", "/api/members/abc"], ["GET", "/api/members/99999999999"]
+    ["PATCH", "/api/users/999", {name: "x"}], ["GET", "/api/something-else"], ["POST", "/api/today"], ["GET", "/api/members/abc"], ["GET", "/api/members/99999999999"]
   ])("%s %s is not found", async (method, path, body) => {
     const answer = await gym.owner.call(method, path, body);
     expect(answer.status).toBe(404);
@@ -119,8 +119,8 @@ describe("setup", () => {
   it("makes the first owner once", async () => {
     await gym.db.query("delete from users");
     expect((await gym.nobody.get("/api/session")).body).toEqual({user: null, needsSetup: true, gym: null, today: "2026-12-26"});
-    expect((await gym.nobody.post("/api/setup", {...first, setupKey: "galat"})).body.fields).toHaveProperty("setupKey");
-    expect((await gym.nobody.post("/api/setup", {...first, password: "chhota"})).body.fields).toHaveProperty("password");
+    expect((await gym.nobody.post("/api/setup", {...first, setupKey: "wrong"})).body.fields).toHaveProperty("setupKey");
+    expect((await gym.nobody.post("/api/setup", {...first, password: "short"})).body.fields).toHaveProperty("password");
 
     const [a, b] = await Promise.all([gym.nobody.post("/api/setup", first), gym.nobody.post("/api/setup", {...first, username: "doosra"})]);
     expect([a.status, b.status].sort()).toEqual([200, 403]);
@@ -158,8 +158,8 @@ describe("login", () => {
   });
 
   it("gives one answer for a wrong password, an unknown name and a switched off login", async () => {
-    const wrong = await gym.nobody.post("/api/login", {...typed, password: "galat"});
-    const unknown = await gym.nobody.post("/api/login", {...typed, username: "koi-nahi"});
+    const wrong = await gym.nobody.post("/api/login", {...typed, password: "wrong"});
+    const unknown = await gym.nobody.post("/api/login", {...typed, username: "nobody-here"});
     await gym.db.query("update users set active = false where id = $1", [gym.staff.id]);
     const off = await gym.nobody.post("/api/login", typed);
     for (const answer of [wrong, unknown, off]) {
@@ -167,14 +167,14 @@ describe("login", () => {
       expect(answer.body).toEqual(wrong.body);
       expect(answer.cookie).toBeNull();
     }
-    expect((await gym.nobody.post("/api/login", {})).body.fields).toEqual({username: "Username likhein.", password: "Password likhein."});
+    expect((await gym.nobody.post("/api/login", {})).body.fields).toEqual({username: "Enter your username.", password: "Enter your password."});
   });
 
   it("does the same password work for an unknown username", async () => {
     await withPassword(gym.staff.id, await hashPassword(PASSWORD));
     const time = async username => {
       const start = performance.now();
-      await gym.nobody.post("/api/login", {username, password: "galat"}, {ip: null});
+      await gym.nobody.post("/api/login", {username, password: "wrong"}, {ip: null});
       return performance.now() - start;
     };
     const known = Math.min(await time("desk"), await time("desk"));
@@ -184,7 +184,7 @@ describe("login", () => {
 
   it("slows down after five wrong tries for one username, also when all come at once", async () => {
     const answers = await Promise.all(Array.from({length: 8}, (_, i) =>
-      gym.nobody.post("/api/login", {...typed, password: "galat"}, {ip: `10.0.1.${i}`})));
+      gym.nobody.post("/api/login", {...typed, password: "wrong"}, {ip: `10.0.1.${i}`})));
     expect(answers.filter(answer => answer.status === 401)).toHaveLength(5);
     const slowed = answers.find(answer => answer.status === 429);
     expect(slowed.body).toMatchObject({error: "slow_down", message: expect.stringContaining("15 minute")});
@@ -195,7 +195,7 @@ describe("login", () => {
   });
 
   it("slows down one address that tries many usernames", async () => {
-    const guess = i => gym.nobody.post("/api/login", {username: `naam-${i}`, password: "galat"});
+    const guess = i => gym.nobody.post("/api/login", {username: `name-${i}`, password: "wrong"});
     await Promise.all(Array.from({length: 19}, (_, i) => guess(i)));
     // Still open for the others behind the same address.
     expect((await guess(19)).status).toBe(401);
@@ -205,7 +205,7 @@ describe("login", () => {
 
   it("forgets the wrong tries after a right one", async () => {
     for (let round = 0; round < 2; round += 1) {
-      for (let i = 0; i < 4; i += 1) expect((await gym.nobody.post("/api/login", {...typed, password: "galat"})).status).toBe(401);
+      for (let i = 0; i < 4; i += 1) expect((await gym.nobody.post("/api/login", {...typed, password: "wrong"})).status).toBe(401);
       expect((await gym.nobody.post("/api/login", typed)).status).toBe(200);
     }
   });
@@ -226,30 +226,30 @@ describe("login", () => {
   });
 
   it("changes the password and ends every other session", async () => {
-    expect((await gym.staff.post("/api/password", {current: "galat", next: "naya-password"})).body.fields).toHaveProperty("current");
+    expect((await gym.staff.post("/api/password", {current: "wrong", next: "new-password"})).body.fields).toHaveProperty("current");
     expect((await gym.staff.post("/api/password", {current: PASSWORD, next: "abc"})).body.fields).toHaveProperty("next");
-    const answer = await gym.staff.post("/api/password", {current: PASSWORD, next: "naya-password"});
+    const answer = await gym.staff.post("/api/password", {current: PASSWORD, next: "new-password"});
     expect(answer.body.user.username).toBe("desk");
     expect((await gym.staff.get("/api/today")).status).toBe(401);
     expect((await gym.as(cookieOf(answer)).get("/api/today")).status).toBe(200);
     expect((await gym.nobody.post("/api/login", typed)).status).toBe(401);
-    expect((await gym.nobody.post("/api/login", {...typed, password: "naya-password"})).status).toBe(200);
+    expect((await gym.nobody.post("/api/login", {...typed, password: "new-password"})).status).toBe(200);
   });
 });
 
 describe("logins", () => {
   it("adds, lists and changes them without ever showing a password", async () => {
-    const added = await gym.owner.post("/api/users", {name: "Nayi Desk", username: "Nayi.Desk", password: PASSWORD, role: "staff"});
-    expect(added.body.user).toEqual({id: expect.any(Number), name: "Nayi Desk", username: "nayi.desk", role: "staff", active: true});
-    expect((await gym.owner.get("/api/users")).body.users.map(user => user.username).sort()).toEqual(["desk", "nayi.desk", "owner"]);
+    const added = await gym.owner.post("/api/users", {name: "New Desk", username: "New.Desk", password: PASSWORD, role: "staff"});
+    expect(added.body.user).toEqual({id: expect.any(Number), name: "New Desk", username: "new.desk", role: "staff", active: true});
+    expect((await gym.owner.get("/api/users")).body.users.map(user => user.username).sort()).toEqual(["desk", "new.desk", "owner"]);
     expect((await gym.owner.get("/api/users")).text).not.toMatch(/scrypt|password/);
     const changed = await gym.owner.patch(`/api/users/${added.body.user.id}`, {name: "Meena"});
-    expect(changed.body.user).toMatchObject({name: "Meena", username: "nayi.desk"});
+    expect(changed.body.user).toMatchObject({name: "Meena", username: "new.desk"});
   });
 
   it("refuses a taken or odd username", async () => {
     const same = await gym.owner.post("/api/users", {name: "X", username: "DESK", password: PASSWORD, role: "staff"});
-    expect(same.body.fields).toEqual({username: "Yeh username pehle se hai."});
+    expect(same.body.fields).toEqual({username: "This username is already taken."});
     expect((await gym.owner.patch(`/api/users/${gym.staff.id}`, {username: "owner"})).body.fields).toHaveProperty("username");
     expect((await gym.owner.post("/api/users", {name: "X", username: "a b", password: "1", role: "boss"})).body.fields)
       .toMatchObject({username: expect.any(String), password: expect.any(String), role: expect.any(String)});
@@ -284,8 +284,8 @@ describe("logins", () => {
 
 describe("plans and settings", () => {
   it("adds, changes and switches off plans", async () => {
-    const {body: {plan}} = await gym.owner.post("/api/plans", {name: "  3   mahine ", unit: "month", count: 3, price: 2700});
-    expect(plan).toEqual({id: 1, name: "3 mahine", unit: "month", count: 3, price: 2700, active: true});
+    const {body: {plan}} = await gym.owner.post("/api/plans", {name: "  3   months ", unit: "month", count: 3, price: 2700});
+    expect(plan).toEqual({id: 1, name: "3 months", unit: "month", count: 3, price: 2700, active: true});
     expect((await gym.owner.patch("/api/plans/1", {active: false})).body.plan).toEqual({...plan, active: false});
     expect((await gym.staff.get("/api/plans")).body.plans).toEqual([{...plan, active: false}]);
     for (const wrong of [{price: 99.5}, {price: -1}, {price: "2700"}, {count: 0}, {unit: "week"}, {name: " "}, {active: "yes"}]) {
@@ -303,9 +303,9 @@ describe("plans and settings", () => {
     expect(saved.body.gym.templates.lead).toContain("{gym}");
     const again = await gym.owner.put("/api/settings", {templates: {due: ""}});
     expect(again.body.gym.name).toBe("Shakti");
-    expect(again.body.gym.templates.due).toContain("fees baaki");
+    expect(again.body.gym.templates.due).toContain("is due");
     expect((await gym.owner.put("/api/settings", {gymName: "", upiId: "bina at", gymPhone: "abc"})).body.fields)
-      .toEqual({gymName: "Gym ka naam likhein.", upiId: expect.any(String), gymPhone: expect.any(String)});
+      .toEqual({gymName: "Enter the gym's name.", upiId: expect.any(String), gymPhone: expect.any(String)});
     expect((await gym.staff.get("/api/session")).body.gym.name).toBe("Shakti");
   });
 });

@@ -9,13 +9,13 @@ const MIN_CODE = 8;
 // Netlify stops the function at 60 seconds. This leaves time to give the use back.
 const DEADLINE = 54_000;
 
-const SAVED = "Photos aapke phone mein saved hain.";
+const SAVED = "Your photos are saved on your phone.";
 const FAILED = {
-  busy: "AI abhi busy hai. Thodi der baad phir try karo.",
-  setup: "AI check ki setting mein dikkat hai. App chalane wale ko batao.",
-  slow: "AI ne jawab dene mein zyada time le liya. Thodi der baad phir try karo.",
-  refused: "AI in photos ko check nahi kar paya. Gym ke kapdon mein, achchi light mein dobara photo lo.",
-  failed: "AI check poora nahi hua. Thodi der baad phir try karo."
+  busy: "The AI is busy right now. Try again in a little while.",
+  setup: "There is a problem with the AI check setup. Tell the person who runs this app.",
+  slow: "The AI took too long to answer. Try again in a little while.",
+  refused: "The AI could not check these photos. Take them again in gym clothes and good light.",
+  failed: "The AI check did not finish. Try again in a little while."
 };
 
 function isJpeg(text) {
@@ -80,25 +80,25 @@ export function createCheckin({env, store, ask, now = () => new Date(), deadline
   return async req => {
     const signal = AbortSignal.timeout(deadline);
     if (req.method !== "POST") {
-      return reply(405, {error: "bad_method", message: "Ye request nahi chalegi."}, {allow: "POST"});
+      return reply(405, {error: "bad_method", message: "This request is not allowed."}, {allow: "POST"});
     }
     const codes = accessCodes(env);
     if (!env.ANTHROPIC_API_KEY || !env.AI_MODEL || !codes.length) {
       log("not_configured");
-      return fail(503, "not_ready", "AI photo check abhi chalu nahi hai.");
+      return fail(503, "not_ready", "The AI photo check is not switched on yet.");
     }
     const code = (req.headers.get("x-access-code") ?? "").trim();
-    if (!knownCode(code, codes)) return fail(401, "bad_code", "Access code sahi nahi hai. Dobara dekh kar likho.");
+    if (!knownCode(code, codes)) return fail(401, "bad_code", "That access code is not right. Check it and type it again.");
 
     let check;
     try {
       const text = await read(req);
-      if (text === null) return fail(413, "too_big", "Photos bahut badi hain. Dobara photo lekar try karo.");
+      if (text === null) return fail(413, "too_big", "The photos are too big. Take them again and retry.");
       check = request.safeParse(JSON.parse(text));
     } catch {
       check = {success: false};
     }
-    if (!check.success) return fail(400, "bad_request", "Photos ya details sahi nahi pahunchi. Dobara photo lekar try karo.");
+    if (!check.success) return fail(400, "bad_request", "The photos or details did not arrive properly. Take the photos again and retry.");
 
     const week = weekOf(now());
     const key = `${week.start}/${hash(code)}`;
@@ -107,10 +107,10 @@ export function createCheckin({env, store, ask, now = () => new Date(), deadline
       taken = await reserve(store, key, weeklyLimit(env));
     } catch (error) {
       log(error?.name);
-      return fail(503, "not_ready", `AI check abhi nahi chal raha. ${SAVED} Thodi der baad phir try karo.`);
+      return fail(503, "not_ready", `The AI check is not working right now. ${SAVED} Try again in a little while.`);
     }
     if (!taken) {
-      return fail(429, "limit", "Is hafte ke AI check poore ho gaye. Agle hafte phir se milenge.", {retryOn: week.next});
+      return fail(429, "limit", "You have used this week's AI checks. You get more next week.", {retryOn: week.next});
     }
 
     let result = null;

@@ -18,16 +18,16 @@ import {Member} from "./Member.jsx";
 import {NewMember} from "./MemberForm.jsx";
 
 const STATUSES = [
-  ["all", "Sabhi"], ["active", "Active"], ["ending", "Jald khatam"], ["ended", "Khatam"], ["due", "Fees baaki"],
-  ["none", "Bina membership"], ["archived", "Archive"]
+  ["all", "All"], ["active", "Active"], ["ending", "Ending soon"], ["ended", "Ended"], ["due", "Fees due"],
+  ["none", "No membership"], ["archived", "Archive"]
 ];
 
 function memberFigure(row) {
-  if (row.due > 0) return {big: rupees(row.due), small: "baaki", tone: "red"};
-  if (row.status === "ending") return {big: row.daysLeft === 0 ? "Aaj" : String(row.daysLeft), small: row.daysLeft === 0 ? "aakhri din" : "din bache", tone: "yellow"};
-  if (row.status === "ended") return {big: String(-row.daysLeft), small: "din ho gaye", tone: "grey"};
-  if (row.status === "active") return {big: String(row.daysLeft), small: "din bache"};
-  return {big: "0", small: "din", tone: "faint"};
+  if (row.due > 0) return {big: rupees(row.due), small: "due", tone: "red"};
+  if (row.status === "ending") return {big: row.daysLeft === 0 ? "Today" : String(row.daysLeft), small: row.daysLeft === 0 ? "last day" : "days left", tone: "yellow"};
+  if (row.status === "ended") return {big: String(-row.daysLeft), small: "days ago", tone: "grey"};
+  if (row.status === "active") return {big: String(row.daysLeft), small: "days left"};
+  return {big: "0", small: "days", tone: "faint"};
 }
 
 function MemberRow({row, selected, search}) {
@@ -36,7 +36,7 @@ function MemberRow({row, selected, search}) {
       <Figure {...memberFigure(row)} />
       <Link to={`/members/${row.id}${search}`} className="person-link" aria-current={selected ? "true" : undefined}>
         <span className="name">{row.name}</span>
-        <span className="why"><Mark status={row.status} />{row.planName && <span>{row.planName}, {shortDate(row.endsOn)} tak</span>}</span>
+        <span className="why"><Mark status={row.status} />{row.planName && <span>{row.planName}, until {shortDate(row.endsOn)}</span>}</span>
       </Link>
       {row.status !== "archived" && <CameToday row={row} />}
     </li>
@@ -53,30 +53,30 @@ function MemberList({selected}) {
   const filtered = q || status !== "all";
 
   return (
-    <Page title="Members" quiet={Boolean(selected)} action={<ButtonLink look="primary" to="/members/new">Member jodein</ButtonLink>}>
+    <Page title="Members" quiet={Boolean(selected)} action={<ButtonLink look="primary" to="/members/new">Add member</ButtonLink>}>
       <div className="tools">
-        <Search value={q} onSearch={onSearch} label="Member khojein" placeholder="Naam ya phone" />
-        <Filter label="Kaun se" value={status} options={STATUSES} onChange={value => setFilters({status: value})} />
+        <Search value={q} onSearch={onSearch} label="Search members" placeholder="Name or phone" />
+        <Filter label="Which ones" value={status} options={STATUSES} onChange={value => setFilters({status: value})} />
       </div>
       {error && !data && <LoadError error={error} retry={reload} />}
       {!data && !error && <Loading rows={7} />}
       {data && (
         <div className="register" data-old={old || undefined}>
-          <p className="count" role="status">{filtered ? `${data.total} mile` : `Kul ${data.total} member`}</p>
+          <p className="count" role="status">{filtered ? `${data.total} found` : `${data.total} ${data.total === 1 ? "member" : "members"}`}</p>
           {data.members.length > 0 && (
             <ul className="rows">{data.members.map(row => <MemberRow key={row.id} row={row} selected={String(row.id) === selected}
               search={search} />)}</ul>
           )}
           {!data.members.length && (filtered ? (
-            <Empty title={q ? `"${q}" se koi member nahi mila.` : "Is filter mein koi member nahi."}>
+            <Empty title={q ? `No member found for "${q}".` : "No members in this filter."}>
               <div className="buttons">
-                <Button onClick={() => setFilters({q: "", status: "all"})}>Sabhi member dikhayein</Button>
+                <Button onClick={() => setFilters({q: "", status: "all"})}>Show all members</Button>
               </div>
             </Empty>
           ) : (
-            <Empty title="Abhi koi member nahi.">
-              <p>Naam aur phone se shuru karein. Baaki baad mein bhar sakte hain.</p>
-              <div className="buttons"><ButtonLink look="primary" to="/members/new">Pehla member jodein</ButtonLink></div>
+            <Empty title="No members yet.">
+              <p>Start with a name and phone. You can fill in the rest later.</p>
+              <div className="buttons"><ButtonLink look="primary" to="/members/new">Add your first member</ButtonLink></div>
             </Empty>
           ))}
           <Pager page={page} total={data.total} onPage={next => { setFilters({page: next}); window.scrollTo(0, 0); }} />
@@ -88,5 +88,5 @@ function MemberList({selected}) {
 
 export function Members({id, mode}) {
   const detail = id === "new" ? <NewMember key="new" /> : id ? <Member key={`${id}-${mode}`} id={id} editing={mode === "edit"} /> : null;
-  return <Split list={<MemberList selected={id} />} detail={detail} hint="Kisi member ka naam chunein. Fees, membership aur calls yahan dikhenge." />;
+  return <Split list={<MemberList selected={id} />} detail={detail} hint="Pick a member. Their fees, membership and calls will show here." />;
 }

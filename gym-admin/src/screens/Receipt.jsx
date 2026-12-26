@@ -14,12 +14,12 @@ export function ReceiptDialog({title = "Receipt", member, payment, onClose}) {
   const row = {...member, planName: paidFor.planName, endsOn: paidFor.endsOn};
   const lines = [
     ["Receipt number", payment.receiptNo],
-    ["Tareekh", showDate(payment.paidOn)],
-    ["Naam", member.name],
-    ["Kaise diye", METHOD_NAMES[payment.method]],
+    ["Date", showDate(payment.paidOn)],
+    ["Name", member.name],
+    ["Paid by", METHOD_NAMES[payment.method]],
     ["Plan", row.planName],
-    ["Aakhri din", row.endsOn && showDate(row.endsOn)],
-    [member.advance > 0 ? "Abhi advance" : "Abhi baaki", rupees(member.advance > 0 ? member.advance : member.due)]
+    ["Last day", row.endsOn && showDate(row.endsOn)],
+    [member.advance > 0 ? "Advance now" : "Due now", rupees(member.advance > 0 ? member.advance : member.due)]
   ].filter(([, value]) => value);
   return (
     <Dialog title={title} onClose={onClose} className="receipt-dialog">
@@ -27,14 +27,14 @@ export function ReceiptDialog({title = "Receipt", member, payment, onClose}) {
         <p className="receipt-gym">{gym.name}</p>
         {gym.phone && <p className="receipt-phone">{showPhone(gym.phone)}</p>}
         <p className="receipt-amount">{rupees(payment.amount)}</p>
-        {payment.cancelledAt && <p className="receipt-cancelled">Yeh payment cancel ho chuka hai.</p>}
+        {payment.cancelledAt && <p className="receipt-cancelled">This payment has been cancelled.</p>}
         <dl>{lines.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       </article>
       <div className="buttons dialog-foot">
         {!payment.cancelledAt && <WhatsAppLink person={member}
-          text={messageText({row, gym, today, kind: "receipt", payment})}>WhatsApp par bhejein</WhatsAppLink>}
-        <Button onClick={() => window.print()}>Print karein</Button>
-        <Button look="primary" onClick={onClose}>Ho gaya</Button>
+          text={messageText({row, gym, today, kind: "receipt", payment})}>Send on WhatsApp</WhatsAppLink>}
+        <Button onClick={() => window.print()}>Print</Button>
+        <Button look="primary" onClick={onClose}>Done</Button>
       </div>
     </Dialog>
   );

@@ -29,14 +29,14 @@ import {RenewDialog} from "./RenewDialog.jsx";
 import {Visits} from "./Visits.jsx";
 
 function Standing({member, today}) {
-  const money = member.due > 0 ? {tone: "red", big: rupees(member.due), small: "baaki"}
+  const money = member.due > 0 ? {tone: "red", big: rupees(member.due), small: "due"}
     : member.advance > 0 ? {tone: "plain", big: rupees(member.advance), small: "advance"}
-      : {tone: "plain", big: "₹0", small: "kuch baaki nahi"};
+      : {tone: "plain", big: "₹0", small: "nothing due"};
   return (
     <div className="standing">
       <div className={`standing-part standing-${member.status}`}>
-        <b>{member.endsOn ? showDate(member.endsOn) : "Plan nahi"}</b>
-        <span>{member.endsOn ? `aakhri din. ${lastDay(member, today).split(",")[0]}` : "membership abhi nahi li"}</span>
+        <b>{member.endsOn ? showDate(member.endsOn) : "No plan"}</b>
+        <span>{member.endsOn ? `last day. ${lastDay(member, today).split(",")[0]}` : "no membership yet"}</span>
       </div>
       <div className={`standing-part standing-${money.tone}`}><b>{money.big}</b><span>{money.small}</span></div>
     </div>
@@ -47,10 +47,10 @@ function Facts({member}) {
   const facts = [
     ["Phone", showPhone(member.phone)],
     ["Plan", member.planName],
-    ["Join kiya", member.joinedOn && showDate(member.joinedOn)],
+    ["Joined", member.joinedOn && showDate(member.joinedOn)],
     ["Birthday", member.birthDate && showDate(member.birthDate)],
     ["", GENDERS.find(([key]) => key && key === member.gender)?.[1], "Gender"],
-    ["Pata", member.address],
+    ["Address", member.address],
     ["Note", member.notes]
   ].filter(([, value]) => value);
   return <dl className="facts">{facts.map(([name, value, other]) => <div key={name || other}><dt>{name || other}</dt><dd>{value}</dd></div>)}</dl>;
@@ -63,12 +63,12 @@ function PaymentLine({payment, owner, onReceipt, onCancel}) {
       <div className="line-main">
         <p>{METHOD_NAMES[payment.method]}, {showDate(payment.paidOn)}</p>
         <p className="quiet">Receipt {payment.receiptNo}{payment.note ? `. ${payment.note}` : ""}</p>
-        {payment.cancelledAt && <p className="cancelled">Cancel kiya: {payment.cancelReason}</p>}
+        {payment.cancelledAt && <p className="cancelled">Cancelled: {payment.cancelReason}</p>}
       </div>
       {!payment.cancelledAt && (
         <div className="line-actions">
-          <Button look="quiet" aria-label={`Receipt ${payment.receiptNo} dikhayein`} onClick={onReceipt}>Receipt</Button>
-          {owner && <Button look="quiet-danger" aria-label={`${rupees(payment.amount)} ka payment cancel karein`} onClick={onCancel}>Cancel</Button>}
+          <Button look="quiet" aria-label={`Show receipt ${payment.receiptNo}`} onClick={onReceipt}>Receipt</Button>
+          {owner && <Button look="quiet-danger" aria-label={`Cancel the payment of ${rupees(payment.amount)}`} onClick={onCancel}>Cancel</Button>}
         </div>
       )}
     </li>
@@ -81,13 +81,13 @@ function MembershipLine({membership, owner, onCancel}) {
       <b className="line-figure">{rupees(membership.price - membership.discount)}</b>
       <div className="line-main">
         <p>{membership.planName}</p>
-        <p className="quiet">{showDate(membership.startsOn)} se {showDate(membership.endsOn)}
+        <p className="quiet">{showDate(membership.startsOn)} to {showDate(membership.endsOn)}
           {membership.discount > 0 && `. Discount ${rupees(membership.discount)}`}</p>
-        {membership.cancelledAt && <p className="cancelled">Cancel ki: {membership.cancelReason}</p>}
+        {membership.cancelledAt && <p className="cancelled">Cancelled: {membership.cancelReason}</p>}
       </div>
       {!membership.cancelledAt && owner && (
         <div className="line-actions">
-          <Button look="quiet-danger" aria-label={`${membership.planName} membership cancel karein`} onClick={onCancel}>Cancel</Button>
+          <Button look="quiet-danger" aria-label={`Cancel the ${membership.planName} membership`} onClick={onCancel}>Cancel</Button>
         </div>
       )}
     </li>
@@ -99,24 +99,24 @@ function Leaving({member, owner, setDialog}) {
   const failed = error => say(error.message);
   const restore = useAction(async () => {
     saved(await post(`/api/members/${member.id}/restore`));
-    say(`${member.name} wapas list mein hain.`);
+    say(`${member.name} is back in the list.`);
   }, failed);
   const archive = useAction(async () => {
     saved(await post(`/api/members/${member.id}/archive`));
-    say(`${member.name} archive mein gaye.`, {text: "Wapas layein", run: restore.run});
+    say(`${member.name} moved to the archive.`, {text: "Bring back", run: restore.run});
   }, failed);
   return (
     <section className="history leaving">
-      <h2>{member.status === "archived" ? "Archive mein hai" : "Gym chhod diya?"}</h2>
+      <h2>{member.status === "archived" ? "In the archive" : "Left the gym?"}</h2>
       <p className="none">
-        {member.status === "archived" ? "Aaj ki list aur active member mein nahi dikhte. Saara hisaab bacha hua hai."
-          : "Archive karne se yeh roz ki list se hat jayenge. Hisaab bacha rahega aur wapas la sakte hain."}
+        {member.status === "archived" ? "Hidden from the Today list and active members. All records are kept."
+          : "Archiving hides them from your daily lists. Records are kept and you can bring them back."}
       </p>
       <div className="buttons">
         {member.status === "archived"
-          ? <Button busy={restore.busy} busyText="Wapas aa rahe hain" onClick={restore.run}>Wapas list mein layein</Button>
-          : <Button busy={archive.busy} busyText="Archive ho raha hai" onClick={archive.run}>Archive karein</Button>}
-        {owner && <Button look="quiet-danger" onClick={() => setDialog({kind: "delete"})}>{member.name} ko delete karein</Button>}
+          ? <Button busy={restore.busy} busyText="Bringing back" onClick={restore.run}>Bring back to the list</Button>
+          : <Button busy={archive.busy} busyText="Archiving" onClick={archive.run}>Archive</Button>}
+        {owner && <Button look="quiet-danger" onClick={() => setDialog({kind: "delete"})}>Delete {member.name}</Button>}
       </div>
     </section>
   );
@@ -132,8 +132,8 @@ function MemberPage({member}) {
   const archived = member.status === "archived";
 
   return (
-    <Page title={member.name} backTo="/members" backText="Members par wapas" className="page-record"
-      action={<ButtonLink to={`/members/${member.id}/edit`} aria-label={`${member.name} ki details badlein`}>Badlein</ButtonLink>}>
+    <Page title={member.name} backTo="/members" backText="Back to members" className="page-record"
+      action={<ButtonLink to={`/members/${member.id}/edit`} aria-label={`Edit ${member.name}'s details`}>Edit</ButtonLink>}>
       <p className="under-title"><Mark status={member.status} /></p>
       <Standing member={member} today={today} />
       <div ref={place}>
@@ -141,7 +141,7 @@ function MemberPage({member}) {
           <CallLink person={member} onUse={() => contact.open("call")} />
           <Button look="outline" onClick={() => setDialog({kind: "message"})}>WhatsApp</Button>
           <Button onClick={() => setDialog({kind: "payment"})}>Payment</Button>
-          {!archived && <Button onClick={() => setDialog({kind: "renew"})}>{member.endsOn ? "Renew" : "Plan dein"}</Button>}
+          {!archived && <Button onClick={() => setDialog({kind: "renew"})}>{member.endsOn ? "Renew" : "Add plan"}</Button>}
           {!archived && <CameToday row={member} />}
           <Button aria-expanded={contact.via === "note"} onClick={() => (contact.via === "note" ? contact.close() : contact.open("note"))}>Note</Button>
         </div>
@@ -149,11 +149,11 @@ function MemberPage({member}) {
       </div>
       <NextCall day={member.nextFollowUpOn} today={today} />
       <Facts member={member} />
-      <History title="Payments" items={member.payments} empty="Abhi koi payment nahi." render={payment => (
+      <History title="Payments" items={member.payments} empty="No payments yet." render={payment => (
         <PaymentLine key={payment.id} payment={payment} owner={owner} onReceipt={() => setDialog({kind: "receipt", payment})}
           onCancel={() => setDialog({kind: "cancel-payment", payment})} />
       )} />
-      <History title="Membership" items={member.memberships} empty="Abhi koi membership nahi." render={membership => (
+      <History title="Membership" items={member.memberships} empty="No memberships yet." render={membership => (
         <MembershipLine key={membership.id} membership={membership} owner={owner}
           onCancel={() => setDialog({kind: "cancel-membership", membership})} />
       )} />
@@ -167,25 +167,25 @@ function MemberPage({member}) {
       {dialog?.kind === "receipt" && <ReceiptDialog member={member} payment={dialog.payment} onClose={close} />}
       {dialog?.kind === "cancel-payment" && <CancelPayment payment={dialog.payment} name={member.name} onClose={close} />}
       {dialog?.kind === "cancel-membership" && (
-        <ReasonDialog title={`${dialog.membership.planName} membership cancel karein?`} path={`/api/memberships/${dialog.membership.id}/cancel`}
-          action="Membership cancel karein"
-          done={`${member.name}: ${dialog.membership.planName} membership cancel ho gayi.`} onClose={close}>
-          <p className="lead-in">{member.name}, {showDate(dialog.membership.startsOn)} se {showDate(dialog.membership.endsOn)}. Iski fees baaki se hat jayegi.
-            Jo paise mil chuke hain woh advance mein rahenge.</p>
+        <ReasonDialog title={`Cancel the ${dialog.membership.planName} membership?`} path={`/api/memberships/${dialog.membership.id}/cancel`}
+          action="Cancel membership"
+          done={`${member.name}: ${dialog.membership.planName} membership cancelled.`} onClose={close}>
+          <p className="lead-in">{member.name}, {showDate(dialog.membership.startsOn)} to {showDate(dialog.membership.endsOn)}. Its fee will no longer be due.
+            Money already paid stays as advance.</p>
         </ReasonDialog>
       )}
       {dialog?.kind === "delete" && (
-        <Confirm title={`${member.name} ko hamesha ke liye delete karein?`} action="Hamesha ke liye delete karein" busyText="Delete ho raha hai"
+        <Confirm title={`Delete ${member.name} forever?`} action="Delete forever" busyText="Deleting"
           onClose={close} work={async () => {
           await remove(`/api/members/${member.id}`);
           close();
           go("/members", {replace: true});
           saved();
-          say(`${member.name} delete ho gaye.`);
+          say(`${member.name} deleted.`);
         }}>
-          <p><strong>Hat jayega:</strong> naam, phone, pata, note, haazri aur call ka record.</p>
-          <p><strong>Bacha rahega:</strong> {member.payments.length} payment, "Hataya gaya member" ke naam se, taaki kul hisaab sahi rahe.</p>
-          <p>Yeh wapas nahi aa sakta. Sirf list se hatana ho to archive karein.</p>
+          <p><strong>Deleted:</strong> name, phone, address, note, attendance and call history.</p>
+          <p><strong>Kept:</strong> {member.payments.length} {member.payments.length === 1 ? "payment" : "payments"} under the name "Deleted member", so your totals stay right.</p>
+          <p>You cannot undo this. To only hide them from the list, archive them.</p>
         </Confirm>
       )}
     </Page>
@@ -196,10 +196,10 @@ export function Member({id, editing}) {
   const {data, error, reload} = useData(`/api/members/${id}`);
   if (data) return editing ? <MemberForm member={data.member} /> : <MemberPage member={data.member} />;
   return (
-    <Page title="Member" backTo="/members" backText="Members par wapas">
+    <Page title="Member" backTo="/members" backText="Back to members">
       {!error ? <Loading rows={5} /> : error.code === "not_found"
-        ? <div className="state"><p className="state-title">Yeh member nahi mila.</p><p>Shayad delete ho chuka hai.</p><div
-          className="buttons"><ButtonLink to="/members">Members dekhein</ButtonLink></div></div>
+        ? <div className="state"><p className="state-title">This member was not found.</p><p>They may have been deleted.</p><div
+          className="buttons"><ButtonLink to="/members">See members</ButtonLink></div></div>
         : <LoadError error={error} retry={reload} />}
     </Page>
   );

@@ -1,7 +1,7 @@
 import {useEffect, useSyncExternalStore} from "react";
 
 // The end time is stored, not a countdown, so locking the phone or reloading keeps the timer right.
-const KEY = "agla-rep-timer";
+const KEY = "next-rep-timer";
 const listeners = new Set();
 let timer = null;
 let sound = null;

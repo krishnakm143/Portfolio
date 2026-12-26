@@ -4,13 +4,13 @@ import {sessionAnswer} from "./session-answer.js";
 import {line, paragraph, parse, z} from "./validate.js";
 
 const body = z.object({
-  gymName: line(80, "Gym ka naam likhein."),
+  gymName: line(80, "Enter the gym's name."),
   // A landline is fine here, unlike for members.
   gymPhone: line(20).transform(text => cleanPhone(text) ?? plainDigits(text))
-    .refine(text => /^$|^[+\d][\d ()-]{5,19}$/.test(text), {error: "Sahi phone number likhein."}),
-  upiId: line(100).refine(text => /^$|^[\w.-]{2,}@[a-z][a-z0-9.-]+$/i.test(text), {error: "UPI ID aisi hoti hai: naam@bank"}),
+    .refine(text => /^$|^[+\d][\d ()-]{5,19}$/.test(text), {error: "Enter a valid phone number."}),
+  upiId: line(100).refine(text => /^$|^[\w.-]{2,}@[a-z][a-z0-9.-]+$/i.test(text), {error: "A UPI ID looks like this: name@bank"}),
   upiName: line(80),
-  templates: z.object(Object.fromEntries(TEMPLATE_KINDS.map(kind => [kind, paragraph(1000).optional()])), {error: "Messages sahi nahi hain."})
+  templates: z.object(Object.fromEntries(TEMPLATE_KINDS.map(kind => [kind, paragraph(1000).optional()])), {error: "The messages are not valid."})
 }).partial();
 
 export async function saveSettings(ctx) {
