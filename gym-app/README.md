@@ -1,6 +1,6 @@
 # Next Rep
 
-A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI. A moving 3D figure shows the right form and the most common mistake for each of the 71 exercises.
+A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI. A moving 3D figure shows how to get set, each part of the movement and the most common mistake for each of the 71 exercises. During a workout it counts the reps, and it times holds and breaks.
 
 There is no login. Workouts, food, weight and photos stay in the browser of the phone. Only the photo check uses a server, and that server does not save photos.
 
@@ -51,6 +51,7 @@ These are fixed rules, not AI. Nothing leaves the phone.
 - `public/body.bin` and `public/body.webp` are the body. `node tools/body.mjs <path to a MakeHuman checkout>` makes them (needs ffmpeg).
 - `public/moves/*.webp` are still pictures, for lists and for phones without 3D. Run `node tools/stills.mjs` after changing a pose (needs Playwright).
 - The body is made from the base mesh and targets of [MakeHuman](https://github.com/makehumancommunity/makehuman), which are free to use (CC0).
+- `node tools/check-moves.mjs` checks all 71 for feet and hands that slip, joints that fold too far, a body that would fall over, and parts that go through the floor or the equipment. Run it after changing a pose.
 - The poses were made by hand and have not been checked by a trainer.
 
 ## Good to know

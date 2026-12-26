@@ -1,15 +1,19 @@
 import {useEffect, useRef, useState} from "react";
 import Barbell, {platesText} from "../ui/Barbell.jsx";
 import Dialog from "../ui/Dialog.jsx";
-import FormView, {FormThumb} from "../ui/FormView.jsx";
+import Countdown from "../ui/Countdown.jsx";
+import FormView, {FormThumb, Resting, usePainter} from "../ui/FormView.jsx";
+import HowTo from "../ui/HowTo.jsx";
+import {morph, still} from "../ui/morph.js";
+import {useAwake} from "../ui/useAwake.js";
 import Stepper from "../ui/Stepper.jsx";
-import {candidates, exercise} from "../logic/exercises.js";
+import {candidates, exercise, hasSides, inEachHand} from "../logic/exercises.js";
 import {planItem} from "../logic/plan.js";
 import {finishSession, prescribe} from "../logic/progress.js";
 import {showNumber, showTarget} from "../format.js";
-import {startTimer, stopTimer} from "../timer.js";
+import {addTime, readySound, ring, stopTimer, tick, useLeft, useTimer} from "../timer.js";
 import {update} from "../store.js";
-import {changeItem, changeSet, changeWeight, completeSet} from "../workout.js";
+import {changeItem, changeSet, changeWeight, completeSet, endHold, startHold} from "../workout.js";
 
 const isDone = item => item.sets.every(set => set.done);
 
@@ -70,61 +74,165 @@ function Swap({state, itemIndex, onClose}) {
   );
 }
 
-function Lift({state, item, itemIndex, onSwap, children}) {
+// Reps of one set, before or after it.
+function Reps({item, itemIndex, setIndex, timed, label}) {
+  const {reps} = item.sets[setIndex];
+  return (
+    <Stepper label={label} value={reps} unit={timed ? "sec" : "reps"} less="One less" more="One more"
+      onStep={direction => changeSet(itemIndex, setIndex, {reps: Math.max(0, reps + direction * (timed ? 5 : 1))})} />
+  );
+}
+
+// The break between two sets: time left, what was done, what comes next.
+function Rest({active, timer, picked, next, onSkip}) {
+  const left = useLeft();
+  const item = active.items[timer.itemIndex];
+  const setIndex = picked ?? timer.setIndex;
+  const set = item?.sets[setIndex];
+  const move = item && exercise(item.exerciseId);
+  const nextMove = next && exercise(next.item.exerciseId);
+  return (
+    <>
+      <Countdown label="Rest" left={left} seconds={timer.seconds}><Resting /></Countdown>
+      {set?.done && (
+        <div className="did">
+          <p><b>Set {setIndex + 1} done</b>{set.weight === null ? "" : <>, {showNumber(set.weight)}&nbsp;kg</>}<small>Did more or less?</small></p>
+          <Reps item={item} itemIndex={timer.itemIndex} setIndex={setIndex} timed={move.kind === "timed"} label={`How many in set ${setIndex + 1}?`} />
+        </div>
+      )}
+      {next && (
+        <div className="up-next">
+          <FormThumb id={nextMove.id} />
+          <p>Next<b>{nextMove.name}</b><small>Set {next.setIndex + 1} of {next.item.sets.length}, {showTarget(nextMove.kind, next.item.sets[next.setIndex])}</small></p>
+        </div>
+      )}
+      <div className="actions sticky" data-row>
+        <button type="button" className="primary" onClick={onSkip}>Start now</button>
+        <button type="button" onClick={() => addTime(30)}>+30 sec</button>
+      </div>
+    </>
+  );
+}
+
+function Lift({state, item, itemIndex, next, onSkip, onSwap, children}) {
+  const {active} = state;
   const move = exercise(item.exerciseId);
+  const timer = useTimer();
+  const left = useLeft();
+  const paint = usePainter();
   const [picked, setPicked] = useState(null);
-  const started = item.sets.some(set => set.done);
-  const open = item.sets.find(set => !set.done) ?? item.sets.at(-1);
-  const set = picked === null ? null : item.sets[picked];
-  const {why} = prescribe({exerciseId: item.exerciseId, sets: item.target.sets, reps: item.target.reps, rest: item.rest}, state.sessions, state.profile, state.active.date);
+  const [count, setCount] = useState(0);
+  const [guide, setGuide] = useState(false);
+  const place = useRef(null);
   const timed = move.kind === "timed";
   const waiting = item.sets.findIndex(({done}) => !done);
+  const started = item.sets.some(set => set.done);
+  const at = picked ?? waiting;
+  const set = item.sets[at];
+  const open = item.sets[waiting] ?? item.sets.at(-1);
+  const resting = timer?.kind === "rest";
+  const holding = timer?.kind === "hold" && timer.itemIndex === itemIndex;
+  const ready = holding && left > timer.seconds;
+  const {why} = prescribe({exerciseId: item.exerciseId, sets: item.target.sets, reps: item.target.reps, rest: item.rest}, state.sessions, state.profile, active.date);
+  const following = waiting >= 0 ? {item, setIndex: waiting} : next && {item: next, setIndex: next.sets.findIndex(({done}) => !done)};
+
+  // The last seconds of a break and of getting into position can be heard.
+  const beat = ready ? left - timer.seconds : resting ? left : 0;
+  useEffect(() => {
+    if (beat > 0 && beat <= 3) tick();
+  }, [beat]);
+  useEffect(() => {
+    if (holding && !ready) tick(true);
+  }, [holding, ready]);
+
+  // What to look at is at the top, so the screen goes there when the scene changes.
+  const scene = resting ? "rest" : holding ? "hold" : count > 0 ? "count" : "set";
+  const seen = useRef(scene);
+  useEffect(() => {
+    if (seen.current !== scene) place.current?.closest(".workout")?.scrollIntoView?.({block: "start", behavior: still() ? "auto" : "smooth"});
+    seen.current = scene;
+  }, [scene]);
+
+  function finish(index) {
+    morph(() => {
+      setCount(0);
+      setPicked(null);
+      completeSet(itemIndex, index);
+    });
+  }
 
   function tap(index) {
-    setPicked(index);
-    if (item.sets[index].done) return;
-    if (timed) startTimer(item.sets[index].reps, {kind: "hold", itemIndex, setIndex: index});
-    else completeSet(itemIndex, index);
+    if (item.sets[index].done) return setPicked(index);
+    if (timed) {
+      setPicked(null);
+      startHold(itemIndex, index);
+    } else finish(index);
+  }
+
+  // Less than five seconds is no hold. When one side stops early, the other gets the same time.
+  const held = holding ? timer.seconds - left : 0;
+  const stopHold = () => held < 5 ? stopTimer() : morph(() => {
+    stopTimer();
+    endHold({...timer, seconds: held});
+  });
+
+  function reopen() {
+    changeSet(itemIndex, picked, {done: false, reps: item.target.reps});
+    setPicked(null);
+    stopTimer();
   }
 
   return (
-    <section className="lift">
+    <section className="lift" ref={place}>
       <div>
         <h1>{move.name}</h1>
-        <p className="target">{item.sets.length} sets of {timed ? `${item.target.reps} sec` : item.target.reps}{open.weight !== null && <>, <b>{showNumber(open.weight)} kg</b></>}</p>
+        <p className="target">{item.sets.length} {item.sets.length === 1 ? "set" : "sets"} of {timed ? `${item.target.reps} sec` : item.target.reps}{open.weight !== null && <>, <b>{showNumber(open.weight)} kg</b></>}</p>
       </div>
-      <FormView id={item.exerciseId} />
-      <p className="cue">{move.cue}</p>
-      {open.weight === null ? <p className="big">{showTarget(move.kind, open)}</p> : (
-        <>
-          <Stepper label="Weight" value={showNumber(open.weight)} unit={move.kind === "dumbbell" ? "kg in each hand" : "kg"} less="Less weight" more="More weight"
-            min={-1} onStep={direction => changeWeight(itemIndex, direction)} />
-          {move.kind === "barbell" && <Barbell kg={open.weight} />}
-          {move.kind === "barbell" && <p className="big-note">{platesText(open.weight)}</p>}
-        </>
+      {resting ? null : (
+        <FormView key="form" id={item.exerciseId} small count={count} rounds={hasSides(move) ? 2 : 1} quiet={holding} onGuide={() => setGuide(true)} onCounted={() => { ring(); finish(waiting); }}>
+          {holding && (
+            <p className="form-count" role="timer" aria-label={ready ? "Get ready" : "Hold"}>
+              <b>{ready ? left - timer.seconds : left}</b><span>{ready ? (timer.other ? "Switch sides" : "Get ready") : "seconds left"}</span>
+            </p>
+          )}
+          {holding && <i className="form-bar"><i style={{transform: `scaleX(${ready ? 0 : 1 - left / timer.seconds})`}} /></i>}
+        </FormView>
       )}
-      <p className="why-line">{why}</p>
-      <div className="sets" role="group" aria-label="Sets">
+      <div className="sets" role="group" aria-label="Sets" style={{order: resting ? 1 : undefined}}>
         {item.sets.map(({reps, done}, index) => (
-          <button key={index} type="button" className="set" aria-pressed={done} data-picked={picked === index || undefined} data-next={waiting === index || undefined}
+          <button key={index} type="button" className="set" aria-pressed={done} data-picked={picked === index || undefined} data-next={waiting === index || undefined} disabled={count > 0 || holding}
             aria-label={`Set ${index + 1}, ${reps} ${timed ? "sec" : "reps"}${done ? ", done" : ""}`} onClick={() => tap(index)}>
             <b>{reps}</b>
           </button>
         ))}
       </div>
-      {set?.done ? (
-        <div className="fix">
-          <Stepper label={`How many in set ${picked + 1}?`} value={set.reps} unit={timed ? "sec done" : "reps done"} less="One less" more="One more" onStep={direction => changeSet(itemIndex, picked, {reps: Math.max(0, set.reps + direction * (timed ? 5 : 1))})} />
-          <button type="button" className="link" onClick={() => { changeSet(itemIndex, picked, {done: false, reps: item.target.reps}); setPicked(null); stopTimer(); }}>Reopen set {picked + 1}</button>
-        </div>
-      ) : (
-        <p className="hint">{timed ? "Get into position, then start the timer." : "Tap the button when you finish a set. If you did fewer reps, change the number after."}</p>
+      {resting ? <Rest active={active} timer={timer} picked={timer.itemIndex === itemIndex ? picked : null} next={following} onSkip={onSkip} /> : (
+        <>
+          {set && !count && !holding && (
+            <div className="dials" data-one={set.weight === null || set.done || undefined}>
+              {set.weight !== null && !set.done && (
+                <Stepper label="Weight" value={showNumber(set.weight)} unit={inEachHand(move) ? "kg each" : "kg"} less="Less weight" more="More weight" min={-1} onStep={direction => changeWeight(itemIndex, direction)} />
+              )}
+              <Reps item={item} itemIndex={itemIndex} setIndex={at} timed={timed} label={set.done ? `How many in set ${at + 1}?` : `Set ${at + 1}`} />
+              {set.done && <button type="button" className="link" onClick={reopen}>Reopen set {at + 1}</button>}
+            </div>
+          )}
+          <div className="actions sticky" data-row={(!timed && waiting >= 0 && paint && !count) || undefined}>
+            {holding && <button type="button" className={held < 5 ? "wide" : "primary"} onClick={stopHold}>{held < 5 ? "Cancel" : timer.again ? "Stop this side" : "Stop and save"}</button>}
+            {count > 0 && <button type="button" className="primary" onClick={() => setCount(0)}>Stop counting</button>}
+            {!holding && !count && waiting >= 0 && <button type="button" className="primary" onClick={() => tap(waiting)}>{timed ? `Start set ${waiting + 1}` : `Set ${waiting + 1} done`}</button>}
+            {!timed && !count && waiting >= 0 && paint && <button type="button" className="with-me" onClick={() => { readySound(); setPicked(null); setCount(item.sets[waiting].reps); }}>Count with me</button>}
+            {children}
+          </div>
+          {move.kind === "barbell" && waiting >= 0 && (
+            <div className="load"><Barbell kg={open.weight} /><p>{platesText(open.weight)}</p></div>
+          )}
+          <p className="why-line">{why}</p>
+          <p className="cue">{move.cue}</p>
+          {!started && !count && !holding && <button type="button" className="link" onClick={onSwap}>Machine busy? Change exercise</button>}
+        </>
       )}
-      <div className="actions sticky">
-        {waiting >= 0 && <button type="button" className="primary" onClick={() => tap(waiting)}>{timed ? `Start set ${waiting + 1}, ${item.sets[waiting].reps} sec` : `Set ${waiting + 1} done`}</button>}
-        {children}
-      </div>
-      {!started && <button type="button" className="link" onClick={onSwap}>Machine busy? Change exercise</button>}
+      {guide && <HowTo id={item.exerciseId} onClose={() => setGuide(false)} />}
     </section>
   );
 }
@@ -133,6 +241,8 @@ export default function Workout({state}) {
   const {active} = state;
   const firstOpen = Math.max(0, active.items.findIndex(item => !isDone(item)));
   const [current, setCurrent] = useState(firstOpen);
+  const timer = useTimer();
+  const before = useRef(timer);
   const [dialog, setDialog] = useState(null);
   const top = useRef(null);
   const index = Math.min(current, active.items.length - 1);
@@ -141,19 +251,39 @@ export default function Workout({state}) {
   const total = active.items.reduce((sum, other) => sum + other.sets.length, 0);
   const next = active.items.findIndex((other, at) => at !== index && !isDone(other));
 
+  useAwake();
+
+  const go = at => morph(() => setCurrent(at));
+  // After the break that follows the last set, the next exercise comes up by itself.
+  useEffect(() => {
+    if (before.current?.kind === "rest" && !timer && isDone(item) && next >= 0) go(next);
+    before.current = timer;
+  }, [timer, item, next]);
+
+  const skip = () => morph(() => {
+    before.current = null;
+    stopTimer();
+    if (isDone(item) && next >= 0) setCurrent(next);
+  });
+
   useEffect(() => {
     top.current?.scrollIntoView?.({block: "start"});
   }, [index]);
 
   function finish() {
-    stopTimer();
-    update(now => finishSession(now, new Date().toISOString()));
-    window.scrollTo(0, 0);
+    morph(() => {
+      stopTimer();
+      update(now => finishSession(now, new Date().toISOString()));
+      window.scrollTo(0, 0);
+    });
   }
 
   function drop() {
-    stopTimer();
-    update(now => ({...now, active: null}));
+    morph(() => {
+      stopTimer();
+      update(now => ({...now, active: null}));
+      window.scrollTo(0, 0);
+    });
   }
 
   return (
@@ -164,15 +294,15 @@ export default function Workout({state}) {
           {active.items.map((other, at) => <i key={other.exerciseId} data-now={at === index || undefined}><i style={{transform: `scaleX(${other.sets.filter(set => set.done).length / other.sets.length})`}} /></i>)}
         </div>
       </div>
-      <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} onSwap={() => setDialog("swap")}>
-        {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => setCurrent(next)}>Next: {exercise(active.items[next].exerciseId).name}</button>}
+      <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} next={active.items[next]} onSkip={skip} onSwap={() => setDialog("swap")}>
+        {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => go(next)}>Next: {exercise(active.items[next].exerciseId).name}</button>}
         {left === 0 && <button type="button" className="primary" onClick={finish}>Finish workout</button>}
       </Lift>
       <h2>Today's list</h2>
       <ol className="moves pick">
         {active.items.map((other, at) => (
           <li key={other.exerciseId}>
-            <button type="button" aria-current={at === index ? "step" : undefined} onClick={() => setCurrent(at)}>
+            <button type="button" aria-current={at === index ? "step" : undefined} onClick={() => { before.current = null; stopTimer(); go(at); }}>
               <FormThumb id={other.exerciseId} />
               <span>{exercise(other.exerciseId).name}</span>
               <b>{other.sets.filter(set => set.done).length} / {other.sets.length}</b>

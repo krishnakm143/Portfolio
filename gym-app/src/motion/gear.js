@@ -1,4 +1,5 @@
-import {CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, Shape, Vector2, Vector3} from "three";
+import {CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, TubeGeometry, Vector2, Vector3} from "three";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 
 // Gym equipment as solid objects. props.js says what stands where, this file gives it a body.
 const LOOK = {
@@ -15,8 +16,8 @@ const LOOK = {
 const UP = new Vector3(0, 1, 0);
 const V = ([x, y, z]) => new Vector3(x, y, z);
 
-function roundedBox(long, tall, wide) {
-  const r = Math.min(1.6, long / 2.2, tall / 2.2);
+function roundedBox(long, tall, wide, round = 1.6) {
+  const r = Math.min(round, long / 2.2, tall / 2.2);
   const [x, y] = [long / 2 - r * 0.5, tall / 2 - r * 0.5];
   const c = Math.min(r, x, y);
   const shape = new Shape();
@@ -30,6 +31,21 @@ function roundedBox(long, tall, wide) {
   return new ExtrudeGeometry(shape, {depth, bevelEnabled: true, bevelSize: edge, bevelThickness: edge, bevelSegments: 3, curveSegments: 4}).translate(0, 0, -depth / 2);
 }
 
+// A school bag: a soft body, a front pocket, a flap, zips, a handle and two shoulder straps. Made of three parts with a material each.
+function schoolBag(tall, deep, wide) {
+  const top = tall / 2;
+  const soft = (long, high, across, round, x, y) => roundedBox(across, high, long, round).rotateY(Math.PI / 2).translate(x, y, 0);
+  const tube = (points, r) => new TubeGeometry(new CatmullRomCurve3(points.map(V)), 20, r, 8);
+  const parts = [
+    [soft(deep, tall, wide, 6, 0, 0), soft(5, tall * 0.42, wide * 0.74, 4, deep / 2 + 1.4, -tall * 0.2)],
+    [soft(deep * 0.96, tall * 0.2, wide * 1.03, 5, 0.8, tall * 0.41), soft(5.4, 1.2, wide * 0.66, 0.6, deep / 2 + 1.6, -tall * 0.03),
+      tube([[0, top - 1, -5], [0, top + 2.6, -4], [0, top + 2.6, 4], [0, top - 1, 5]], 1.1),
+      ...[-1, 1].map(side => tube([[-deep / 2 + 1, top - 3, side * 5], [-deep / 2 - 4, top - 7, side * 6], [-deep / 2 - 4.5, -2, side * 7.5], [-deep / 2 + 1, -top + 4, side * 9]], 1.5))],
+    [soft(5.6, 1.6, wide * 0.5, 0.7, deep / 2 + 1.7, -tall * 0.26)]
+  ];
+  return mergeGeometries(parts.map(list => mergeGeometries(list.map(part => part.index ? part.toNonIndexed() : part))), true);
+}
+
 // A weight plate: thick rim, thin middle, a hub around the bar.
 const plate = (r, width) => {
   const half = width / 2;
@@ -40,6 +56,8 @@ const plate = (r, width) => {
 export function makeGear() {
   const materials = Object.fromEntries(Object.entries(LOOK).map(([name, look]) => [name, new MeshStandardMaterial(look)]));
   const plates = [new MeshStandardMaterial({color: "#1b1d22", roughness: 0.55, metalness: 0.1}), new MeshStandardMaterial({color: "#d5392c", roughness: 0.5, metalness: 0.1})];
+  const bagLook = [materials.bag, new MeshStandardMaterial({color: "#2b2f3a", roughness: 0.75}), new MeshStandardMaterial({color: "#f1f3f6", roughness: 0.4})];
+  const turn = new Matrix4();
   const shapes = new Map();
   const shape = (key, make) => shapes.get(key) ?? (shapes.set(key, make()), shapes.get(key));
   const group = new Group();
@@ -62,6 +80,12 @@ export function makeGear() {
 
   function place(list) {
     list.forEach((item, index) => {
+      if (item.pack) {
+        const mesh = put(index, shape(`bag ${item.tall} ${item.deep}`, () => schoolBag(item.tall, item.deep, item.wide)), bagLook);
+        mesh.position.set(...item.pack);
+        mesh.quaternion.setFromRotationMatrix(turn.makeBasis(V(item.front), V(item.up), V(item.front).cross(V(item.up))));
+        return;
+      }
       if (item.disc) {
         const mesh = put(index, shape(`plate ${item.r} ${item.width}`, () => plate(item.r, item.width)), plates[item.tone === "bag" ? 1 : 0]);
         mesh.position.set(...item.disc);

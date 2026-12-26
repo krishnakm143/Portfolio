@@ -1,13 +1,13 @@
 import {describe, expect, it} from "vitest";
 import {EXERCISES} from "../src/logic/exercises.js";
-import {between, length, SIZE, solve, sub} from "../src/motion/body.js";
-import {moment, timeline} from "../src/motion/clock.js";
+import {length, SIZE, solve, sub} from "../src/motion/body.js";
+import {moment, partsOf, timeline} from "../src/motion/clock.js";
+import {frameAt, frameOf, poseAt, posesOf} from "../src/motion/frame.js";
 import {MOVES, viewOf} from "../src/motion/moves.js";
 import {WORKING} from "../src/format.js";
 
 const SPOTS = ["back", "hips", "kneeR", "elbowR", "ankleR", "handR", "shoulderR", "skull"];
 const steps = Array.from({length: 11}, (_, i) => i / 10);
-const mistake = move => ({a: {...move.a, ...move.wrong.a}, b: {...(move.b ?? move.a), ...(move.wrong.b ?? move.wrong.a)}});
 
 describe("exercise animations", () => {
   it("has one for every exercise and none too many", () => {
@@ -16,9 +16,9 @@ describe("exercise animations", () => {
 
   it.each(EXERCISES.map(({id}) => id))("%s keeps every bone its length, above the floor", id => {
     const move = MOVES[id];
-    for (const [poses, slack] of [[{a: move.a, b: move.b ?? move.a}, 0.5], [mistake(move), 6]]) {
+    for (const [poses, slack] of [[posesOf(move, 0), 0.5], [posesOf(move, 1), 6]]) {
       for (const t of steps) {
-        const joints = solve(between(poses.a, poses.b, t));
+        const joints = solve(poseAt(poses, t));
         expect(joints.miss).toBeLessThan(slack);
         for (const side of ["R", "L"]) {
           const bones = [["hip", "knee", SIZE.thigh], ["knee", "ankle", SIZE.shin], ["shoulder", "elbow", SIZE.upperArm], ["elbow", "hand", SIZE.forearm]];
@@ -39,6 +39,36 @@ describe("exercise animations", () => {
       expect(SPOTS).toContain(move.wrong.spot);
       expect(move.wrong.text.length > 5 && move.wrong.fix.length > 5).toBe(true);
       expect([viewOf(move, "side"), viewOf(move, "front")].flat().every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it("tells how to get ready in one short line", () => {
+    for (const [id, {ready}] of Object.entries(MOVES)) {
+      expect(ready.length, id).toBeGreaterThan(10);
+      expect(ready.length, id).toBeLessThan(56);
+      expect(ready, id).not.toMatch(/\.$/);
+    }
+  });
+
+  it("splits a rep into the parts that move", () => {
+    const [down, up] = partsOf(MOVES["barbell-squat"]);
+    expect([down.start, down.seconds]).toEqual([0, 2.4]);
+    expect(up.start).toBeCloseTo(2.75, 9);
+    expect(partsOf(MOVES["barbell-squat"])).toHaveLength(2);
+    expect(partsOf(MOVES.plank)).toHaveLength(1);
+    const phases = timeline(MOVES["barbell-squat"]);
+    expect(moment(phases, down.start + down.seconds - 0.001).at).toBeCloseTo(1, 3);
+    expect(moment(phases, up.start + up.seconds - 0.001).at).toBeCloseTo(0, 3);
+  });
+
+  it("frames the figure without a jump while it is turned", () => {
+    const move = MOVES["barbell-squat"];
+    let before = frameAt(move, 30, 8);
+    expect(before).toEqual(frameOf(move, 30, 8));
+    for (let yaw = 31; yaw < 60; yaw += 1) {
+      const now = frameAt(move, yaw, 8);
+      now.forEach((value, i) => expect(Math.abs(value - before[i])).toBeLessThan(6));
+      before = now;
     }
   });
 

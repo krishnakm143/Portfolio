@@ -1,4 +1,4 @@
-import {useEffect, useSyncExternalStore} from "react";
+import {useEffect, useState, useSyncExternalStore} from "react";
 
 // The end time is stored, not a countdown, so locking the phone or reloading keeps the timer right.
 const KEY = "next-rep-timer";
@@ -20,13 +20,18 @@ function set(next) {
   for (const listener of listeners) listener();
 }
 
-export function startTimer(seconds, details = {}) {
-  // Phones allow sound only when it is prepared during a tap.
+// Phones allow sound only when it is prepared during a tap.
+export function readySound() {
   try {
     sound ??= new AudioContext();
     sound.resume?.();
   } catch { /* no sound */ }
-  set({kind: "rest", ...details, seconds, endsAt: Date.now() + seconds * 1000});
+}
+
+// `lead` gives time to get into position before the seconds count.
+export function startTimer(seconds, details = {}) {
+  readySound();
+  set({kind: "rest", ...details, seconds, endsAt: Date.now() + (seconds + (details.lead ?? 0)) * 1000});
 }
 
 export function addTime(seconds) {
@@ -44,19 +49,41 @@ export function useTimer() {
   }, () => timer);
 }
 
-function ring() {
-  navigator.vibrate?.([200, 100, 200]);
+// The seconds left, renewed four times a second.
+export function useLeft() {
+  const timer = useTimer();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!timer) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [timer]);
+  return timer ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0;
+}
+
+function beep(pitch, at = 0, long = 0.2) {
   if (!sound) return;
-  for (const at of [0, 0.25]) {
-    const tone = sound.createOscillator();
-    const volume = sound.createGain();
-    tone.frequency.value = 880;
-    volume.gain.setValueAtTime(0.25, sound.currentTime + at);
-    volume.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + at + 0.2);
-    tone.connect(volume).connect(sound.destination);
-    tone.start(sound.currentTime + at);
-    tone.stop(sound.currentTime + at + 0.2);
-  }
+  const tone = sound.createOscillator();
+  const volume = sound.createGain();
+  tone.frequency.value = pitch;
+  volume.gain.setValueAtTime(0.25, sound.currentTime + at);
+  volume.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + at + long);
+  tone.connect(volume).connect(sound.destination);
+  tone.start(sound.currentTime + at);
+  tone.stop(sound.currentTime + at + long);
+}
+
+// A short tick for a rep or a second, a higher one to start.
+export function tick(high = false) {
+  navigator.vibrate?.(high ? 120 : 40);
+  beep(high ? 880 : 520, 0, 0.12);
+}
+
+export function ring() {
+  navigator.vibrate?.([200, 100, 200]);
+  beep(880);
+  beep(880, 0.25);
 }
 
 export function useTimerEnd(onEnd) {

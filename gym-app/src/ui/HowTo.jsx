@@ -5,10 +5,9 @@ import {exercise} from "../logic/exercises.js";
 export default function HowTo({id, onClose}) {
   const {name, cue} = exercise(id);
   return (
-    <Dialog title={name} onClose={onClose}>
+    <Dialog title={name} onClose={onClose} closable>
       <FormView id={id} />
-      <p>{cue}</p>
-      <div className="actions"><button type="button" onClick={onClose}>Close</button></div>
+      <p className="cue">{cue}</p>
     </Dialog>
   );
 }

@@ -1,11 +1,13 @@
 import {useEffect, useRef, useState} from "react";
 import Field, {Choice} from "../ui/Field.jsx";
 import {FormLoop, FormThumb} from "../ui/FormView.jsx";
+import GoalPath from "../ui/GoalPath.jsx";
+import {morph} from "../ui/morph.js";
 import {checkProfile, num} from "../logic/validate.js";
 import {buildPlan, canBeLiftGoal} from "../logic/plan.js";
 import {exercise} from "../logic/exercises.js";
 import {targets} from "../logic/nutrition.js";
-import {eta} from "../logic/goal.js";
+import {eta, goalPath} from "../logic/goal.js";
 import {showLongDay, showNumber} from "../format.js";
 import {update, EMPTY} from "../store.js";
 
@@ -56,7 +58,9 @@ function Height({value, error, onChange}) {
 
 function Summary({profile, plan, today, onStart, onBack}) {
   const {kcal, protein, note} = targets(profile, profile.startKg);
-  const guess = eta({...EMPTY, profile, plan, weights: [{date: today, kg: profile.startKg}]}, today);
+  const first = {...EMPTY, profile, plan, weights: [{date: today, kg: profile.startKg}]};
+  const guess = eta(first, today);
+  const path = goalPath(first);
   const heading = useRef(null);
   useEffect(() => {
     heading.current.focus();
@@ -65,15 +69,21 @@ function Summary({profile, plan, today, onStart, onBack}) {
     <div className="setup">
       <h1 ref={heading} tabIndex={-1}>Your plan is ready</h1>
       <dl className="facts">
-        <div><dt>Calories a day</dt><dd>{showNumber(kcal)}</dd></div>
-        <div><dt>Protein a day</dt><dd>{protein} g</dd></div>
-        <div><dt>Workouts a week</dt><dd>{plan.days.length === profile.daysPerWeek ? plan.days.length : profile.daysPerWeek}</dd></div>
+        <div><dt>calories a day</dt><dd>{showNumber(kcal)}</dd></div>
+        <div><dt>protein a day</dt><dd>{protein} g</dd></div>
+        <div><dt>workouts a week</dt><dd>{profile.daysPerWeek}</dd></div>
       </dl>
-      {guess.date && <p className="lead">With this plan you should reach your goal around <b>{showLongDay(guess.date)}</b>. The date gets more accurate as you log.</p>}
+      {guess.date && (
+        <div className="goal-line">
+          <p>You should reach your goal around <b>{showLongDay(guess.date)}</b></p>
+          {path && <GoalPath {...path} />}
+          <small>The date gets more accurate as you log.</small>
+        </div>
+      )}
       {note && <p className="note">{note}</p>}
       <ol className="days">
         {plan.days.map((day, index) => (
-          <li key={index}>
+          <li key={index} style={{"--n": index}}>
             <h2>{day.name}</h2>
             <div className="thumbs">{day.items.map(item => <FormThumb key={item.exerciseId} id={item.exerciseId} />)}</div>
             <p>{day.items.map(item => exercise(item.exerciseId).name).join(", ")}</p>
@@ -118,12 +128,15 @@ export default function Setup({today, initial, onDone}) {
     const wrong = STEPS.findIndex(item => item.fields.some(field => checked.errors[field]));
     if (wrong !== -1 && wrong <= step) {
       setErrors(Object.fromEntries(STEPS[wrong].fields.filter(field => checked.errors[field]).map(field => [field, checked.errors[field]])));
-      return setStep(wrong);
+      return morph(() => setStep(wrong));
     }
     setErrors({});
-    if (step < STEPS.length - 1) return setStep(step + 1);
+    if (step < STEPS.length - 1) return morph(() => setStep(step + 1));
     const profile = {...checked.profile, createdOn: initial?.createdOn ?? today};
-    setReady({profile, plan: buildPlan(profile)});
+    morph(() => {
+      setReady({profile, plan: buildPlan(profile)});
+      window.scrollTo(0, 0);
+    });
   }
 
   function start() {
@@ -223,7 +236,7 @@ export default function Setup({today, initial, onDone}) {
       <div className="actions">
         <button className="primary">{step === STEPS.length - 1 ? "Make my plan" : "Next"}</button>
         {step > 0
-          ? <button type="button" onClick={() => { moved.current = true; setErrors({}); setStep(step - 1); }}>Back</button>
+          ? <button type="button" onClick={() => { moved.current = true; setErrors({}); morph(() => setStep(step - 1)); }}>Back</button>
           : onDone && <button type="button" onClick={onDone}>No thanks</button>}
       </div>
     </form>

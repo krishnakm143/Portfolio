@@ -99,6 +99,11 @@ const BAR = 20;
 
 const byId = new Map(EXERCISES.map(item => [item.id, item]));
 
+// Done with one leg, arm or side first and then with the other.
+const ONE_DUMBBELL = ["goblet-squat", "sumo-squat", "dumbbell-row", "dumbbell-pullover", "overhead-triceps-extension"];
+export const inEachHand = ({id, kind}) => kind === "dumbbell" && !ONE_DUMBBELL.includes(id);
+export const hasSides = item => /each (leg|arm|side)/.test(item.cue);
+
 export function exercise(id) {
   return byId.get(id);
 }

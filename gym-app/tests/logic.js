@@ -1,9 +1,9 @@
 import {afterEach, describe, expect, it} from "vitest";
 import {nextCheckinIn, photoStats, pickComparisons} from "../src/logic/checkin.js";
 import {addDays, dayKey, daysBetween, isDayKey, weekStart} from "../src/logic/dates.js";
-import {EXERCISES, candidates, exercise, platesPerSide} from "../src/logic/exercises.js";
+import {EXERCISES, candidates, exercise, hasSides, inEachHand, platesPerSide} from "../src/logic/exercises.js";
 import {FOODS, searchFoods} from "../src/logic/foods.js";
-import {eta, trend} from "../src/logic/goal.js";
+import {eta, goalPath, trend} from "../src/logic/goal.js";
 import {reviewCalories, targets} from "../src/logic/nutrition.js";
 import {addSets, buildPlan, planItem} from "../src/logic/plan.js";
 import {estimatedStart, finishSession, prescribe, startSession, startingWeight} from "../src/logic/progress.js";
@@ -541,6 +541,16 @@ describe("trend and goal date", () => {
     const pushups = {...STRONG, equipment: "none", liftGoal: {exerciseId: "push-up", target: 20}};
     expect(eta(stateOf(pushups, {sessions: [workout("2026-12-24", "push-up", null, [15, 12, 12])]}), TODAY)).toEqual({date: "2027-03-06", weeks: 10, basis: "plan"});
   });
+
+  it("measures the way from the start to the goal", () => {
+    expect(goalPath(stateOf(CUTTING, {weights: [{date: TODAY, kg: 76}]}))).toEqual({from: 80, now: 76, to: 72, unit: "kg"});
+    expect(goalPath(stateOf({...MAN, goalKg: 80}))).toBe(null);
+    const sessions = [72.5, 75, 70].map((kg, i) => workout(addDays(TODAY, -7 * (2 - i)), "bench-press", kg, [5, 5, 5], {reps: 5}));
+    const {from, now, to} = goalPath(stateOf(STRONG, {sessions}));
+    expect(now).toBeGreaterThan(from);
+    expect(to).toBe(100);
+    expect(goalPath(stateOf(STRONG))).toBe(null);
+  });
 });
 
 describe("streak", () => {
@@ -816,12 +826,22 @@ describe("checkBackup", () => {
   });
 });
 
+it("knows when the weight is for each hand and when a set has two sides", () => {
+  const each = EXERCISES.filter(inEachHand).map(({id}) => id);
+  expect(each).toContain("dumbbell-curl");
+  for (const id of ["dumbbell-row", "goblet-squat", "bench-press", "push-up"]) expect(each).not.toContain(id);
+  expect(EXERCISES.filter(hasSides).map(({id}) => id)).toEqual(expect.arrayContaining(["dumbbell-row", "reverse-lunge", "side-plank"]));
+  expect(hasSides(exercise("barbell-squat"))).toBe(false);
+});
+
 describe("foods", () => {
   it("has sound numbers and unique entries", () => {
     expect(FOODS.length).toBeGreaterThanOrEqual(45);
     expect(new Set(FOODS.map(({id}) => id)).size).toBe(FOODS.length);
     expect(new Set(FOODS.map(({name}) => name)).size).toBe(FOODS.length);
     for (const {name, portion, kcal, protein, veg} of FOODS) {
+      // The screens are in English. Indian names stand beside the food, not in its size.
+      expect(portion).toMatch(/^\d+ (medium|large|small|idli|eggs|almonds|slices|g( dry| cooked)?|(bowl|plate|glass|handful|scoop|tablespoon|piece|cup|teaspoon), \d+ (g|ml))$/);
       expect(kcal > 0 && kcal < 600 && protein * 4 <= kcal * 1.05, name).toBe(true);
       expect(portion.length > 0 && typeof veg === "boolean", name).toBe(true);
     }

@@ -2,10 +2,11 @@ import {useState} from "react";
 import Workout from "./Workout.jsx";
 import {BodyMap, Cheer, FormLoop, FormThumb} from "../ui/FormView.jsx";
 import HowTo from "../ui/HowTo.jsx";
+import {morph} from "../ui/morph.js";
 import TabIcon from "../ui/TabIcon.jsx";
 import TuneCard from "../ui/TuneCard.jsx";
 import {exercise} from "../logic/exercises.js";
-import {dayLoad, levelsOf, minutesOf} from "../logic/muscles.js";
+import {dayLoad, levelsOf, minutesOf, sessionFacts, sessionLoad} from "../logic/muscles.js";
 import {prescribe, startSession} from "../logic/progress.js";
 import {newRecords} from "../logic/records.js";
 import {streak} from "../logic/streak.js";
@@ -34,10 +35,21 @@ function Hero({today, title, note, children}) {
   );
 }
 
+function Muscles({title, load}) {
+  const names = Object.entries(load).filter(([, sets]) => sets > 0).sort(([, a], [, b]) => b - a).map(([muscle]) => WORKING[muscle]);
+  return (
+    <section className="muscles">
+      <h2>{title}</h2>
+      <div className="muscle-map">
+        <BodyMap levels={levelsOf(load, 6)} label={names.join(", ")} />
+        <ul className="names">{names.map(name => <li key={name}>{name}</li>)}</ul>
+      </div>
+    </section>
+  );
+}
+
 function Preview({day, state, today}) {
   const [open, setOpen] = useState(null);
-  const load = dayLoad(day);
-  const names = Object.entries(load).sort(([, a], [, b]) => b - a).map(([muscle]) => WORKING[muscle]);
   return (
     <>
       <section>
@@ -58,15 +70,20 @@ function Preview({day, state, today}) {
           })}
         </ol>
       </section>
-      <section className="muscles">
-        <h2>Muscles you train today</h2>
-        <div className="muscle-map">
-          <BodyMap levels={levelsOf(load, 6)} label={names.join(", ")} />
-          <ul className="names">{names.map(name => <li key={name}>{name}</li>)}</ul>
-        </div>
-      </section>
+      <Muscles title="Muscles you train today" load={dayLoad(day)} />
       {open && <HowTo id={open} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+
+function Facts({session}) {
+  const {minutes, sets, reps} = sessionFacts(session);
+  return (
+    <dl className="facts">
+      {minutes !== null && <div><dt>{minutes === 1 ? "minute" : "minutes"}</dt><dd>{minutes}</dd></div>}
+      <div><dt>{sets === 1 ? "set" : "sets"}</dt><dd>{sets}</dd></div>
+      {reps > 0 && <div><dt>{reps === 1 ? "rep" : "reps"}</dt><dd>{showNumber(reps)}</dd></div>}
+    </dl>
   );
 }
 
@@ -75,30 +92,33 @@ function Finished({session, state, today}) {
   const records = newRecords(session, earlier);
   const planned = state.plan.days.flatMap(day => day.items);
   return (
-    <section>
-      {records.length > 0 && (
-        <div className="record">
-          <h2>New record</h2>
-          {records.map(({exerciseId, value, unit}) => (
-            <p key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b>{unit === "kg" && " (estimated one-rep best)"}</p>
-          ))}
-        </div>
-      )}
-      <h2>Next time</h2>
-      <ul className="moves why">
-        {session.items.filter(item => item.sets.some(set => set.done)).map(item => {
-          const move = exercise(item.exerciseId);
-          const plan = planned.find(other => other.exerciseId === item.exerciseId) ?? {exerciseId: item.exerciseId, sets: item.target.sets, reps: item.target.reps, rest: item.rest};
-          const next = prescribe(plan, state.sessions, state.profile, today);
-          return (
-            <li key={item.exerciseId}>
-              <span>{move.name}<small>{next.why}</small></span>
-              <b>{showTarget(move.kind, next)}</b>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <>
+      <section>
+        {records.length > 0 && (
+          <div className="record">
+            <h2>New record</h2>
+            {records.map(({exerciseId, value, unit}) => (
+              <p key={exerciseId}>{exercise(exerciseId).name} <b>{showNumber(value)} {UNITS[unit]}</b>{unit === "kg" && " (estimated one-rep best)"}</p>
+            ))}
+          </div>
+        )}
+        <h2>Next time</h2>
+        <ul className="moves why">
+          {session.items.filter(item => item.sets.some(set => set.done)).map(item => {
+            const move = exercise(item.exerciseId);
+            const plan = planned.find(other => other.exerciseId === item.exerciseId) ?? {exerciseId: item.exerciseId, sets: item.target.sets, reps: item.target.reps, rest: item.rest};
+            const next = prescribe(plan, state.sessions, state.profile, today);
+            return (
+              <li key={item.exerciseId}>
+                <span>{move.name}<small>{next.why}</small></span>
+                <b>{showTarget(move.kind, next)}</b>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <Muscles title="Muscles you trained" load={sessionLoad(session)} />
+    </>
   );
 }
 
@@ -108,22 +128,22 @@ export default function Today({state, today}) {
 
   const done = state.sessions.findLast(session => session.date === today);
   const day = state.plan.days[state.nextDay % state.plan.days.length];
-  const begin = () => {
+  const begin = () => morph(() => {
     update(now => ({...now, active: startSession(now, today, new Date().toISOString())}));
     window.scrollTo(0, 0);
-  };
+  });
   const {condition, doctorOk} = state.profile;
   const tuned = state.tuning.log.findLast(entry => !entry.seen);
 
   if (done && !again) {
-    const sets = done.items.reduce((sum, item) => sum + item.sets.filter(set => set.done).length, 0);
     return (
       <>
-        <Hero today={today} title="Workout done" note={`${done.dayName}, ${sets} sets done`}><Cheer /></Hero>
+        <Hero today={today} title="Workout done" note={done.dayName}><Cheer /></Hero>
+        <Facts session={done} />
         <Week state={state} today={today} />
         {tuned && <TuneCard entry={tuned} />}
         <Finished session={done} state={state} today={today} />
-        <div className="actions"><button type="button" onClick={() => setAgain(true)}>See next workout</button></div>
+        <div className="actions"><button type="button" onClick={() => morph(() => { setAgain(true); window.scrollTo(0, 0); })}>See next workout</button></div>
       </>
     );
   }

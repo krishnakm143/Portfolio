@@ -1,18 +1,11 @@
-import {useEffect, useState} from "react";
-import {addTime, stopTimer, useTimer} from "../timer.js";
+import {addTime, stopTimer, useLeft, useTimer} from "../timer.js";
 import {clock} from "../format.js";
 
+// The timer on the bottom bar, for every screen but the workout itself.
 export default function RestTimer() {
   const timer = useTimer();
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!timer) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [timer]);
+  const left = useLeft();
   if (!timer) return null;
-  const left = Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
   const hold = timer.kind === "hold";
   return (
     <div className="timer" data-kind={timer.kind} role="timer" aria-label={hold ? "Hold" : "Rest"}>

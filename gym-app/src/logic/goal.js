@@ -1,5 +1,5 @@
 import {addDays, daysBetween} from "./dates.js";
-import {exercise, hasWeight} from "./exercises.js";
+import {exercise, hasWeight, unitOf} from "./exercises.js";
 import {safetyNote, targets} from "./nutrition.js";
 import {startingWeight} from "./progress.js";
 import {liftSeries, oneRepMax} from "./records.js";
@@ -66,6 +66,15 @@ function liftEta({profile, plan, sessions}, today) {
   // The careful first weight can already be past a small goal. One workout will settle it.
   if (now >= liftGoal.target) return {date: addDays(today, 7), weeks: 1, basis: "plan"};
   return arrive(liftGoal.target - now, move.step * STEPS_A_WEEK[experience], "plan", today);
+}
+
+// Where this person started, where they are and where they go. Nothing before there is a number to show.
+export function goalPath(state) {
+  const {goal, startKg, goalKg, liftGoal} = state.profile;
+  if (goal !== "strength") return goalKg === null || goalKg === startKg ? null : {from: startKg, now: currentKg(state), to: goalKg, unit: "kg"};
+  const values = liftSeries(state.sessions, liftGoal?.exerciseId).map(({value}) => value);
+  if (!values.length || values[0] >= liftGoal.target) return null;
+  return {from: values[0], now: Math.max(...values), to: liftGoal.target, unit: unitOf(exercise(liftGoal.exerciseId))};
 }
 
 export function eta(state, today) {

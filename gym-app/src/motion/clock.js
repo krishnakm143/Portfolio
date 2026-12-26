@@ -1,4 +1,4 @@
-const smooth = t => t * t * t * (t * (6 * t - 15) + 10);
+export const smooth = t => t * t * t * (t * (6 * t - 15) + 10);
 
 // A rep as people do it: the hard part in about a second, the way back slow.
 export function timeline(move) {
@@ -32,5 +32,16 @@ export function moment(phases, seconds) {
   const at = phase.from + (phase.to - phase.from) * smooth(part);
   const lifting = phase.breath === "Breathe out";
   const effort = phases.length === 1 ? 0.75 + 0.25 * Math.sin(part * Math.PI * 2) : lifting ? (phase.from === phase.to ? 1 : 0.7 + 0.3 * Math.sin(part * Math.PI)) : 0.4;
-  return {at, phase, index, effort, total};
+  return {at, phase, index, effort, total, part};
+}
+
+// The parts of a rep a person can look at on their own: when each starts and how long it moves.
+export function partsOf(move) {
+  const phases = timeline(move);
+  let start = 0;
+  return phases.flatMap((phase, index) => {
+    const part = phase.from === phase.to && phases.length > 1 ? [] : [{index, start, seconds: phase.seconds, text: phase.text, breath: phase.breath}];
+    start += phase.seconds;
+    return part;
+  });
 }

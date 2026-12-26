@@ -1,15 +1,17 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
 import Field from "../ui/Field.jsx";
-import {BodyMap} from "../ui/FormView.jsx";
+import {BodyMap, FormThumb} from "../ui/FormView.jsx";
+import GoalPath from "../ui/GoalPath.jsx";
 import LineChart from "../ui/LineChart.jsx";
 import {exercise} from "../logic/exercises.js";
-import {eta, trend} from "../logic/goal.js";
+import {eta, goalPath, trend} from "../logic/goal.js";
 import {bests, liftSeries} from "../logic/records.js";
 import {levelsOf, weekLoad} from "../logic/muscles.js";
 import {streak} from "../logic/streak.js";
 import {nextCheckOn, tellChange, undoTune} from "../logic/tune.js";
 import {num} from "../logic/validate.js";
 import {showDay, showLongDay, showNumber, showTarget, signed, UNITS, WORKING} from "../format.js";
+import {still} from "../ui/morph.js";
 import {update} from "../store.js";
 
 function WeightForm({state, today}) {
@@ -41,15 +43,18 @@ function Goal({state, today}) {
   const answer = eta(state, today);
   if (answer.done) return <p className="goal-line">You reached your goal. Set a new one in Settings.</p>;
   if (answer.problem) return <p className="goal-line">{answer.problem}</p>;
+  const path = goalPath(state);
   return (
-    <p className="goal-line">
-      Goal expected around <b>{showLongDay(answer.date)}</b>
+    <div className="goal-line">
+      <p>Goal expected around <b>{showLongDay(answer.date)}</b></p>
+      {path && <GoalPath {...path} />}
       <small>{answer.basis === "trend" ? "Based on your real speed" : "Based on your plan. After a few weeks of logging we will use your real speed."}</small>
-    </p>
+    </div>
   );
 }
 
 const GOOD_WEEK = 10;
+const FEW = 6;
 
 function Week({state, today}) {
   const load = weekLoad(state.sessions, today);
@@ -99,9 +104,17 @@ export default function Progress({state, today}) {
   const {weeks, thisWeek} = streak(state.sessions, state.profile.daysPerWeek, today);
   const best = Object.entries(bests(state.sessions)).sort(([, a], [, b]) => b.date.localeCompare(a.date));
   const [picked, setPicked] = useState(null);
+  const [all, setAll] = useState(false);
+  const chart = useRef(null);
   const lift = best.some(([id]) => id === picked) ? picked : state.profile.liftGoal && best.some(([id]) => id === state.profile.liftGoal.exerciseId) ? state.profile.liftGoal.exerciseId : best[0]?.[0];
   const series = lift ? liftSeries(state.sessions, lift) : [];
   const goalLift = state.profile.liftGoal?.exerciseId === lift ? state.profile.liftGoal.target : null;
+
+  // The chart stands above the list, so it comes into view when an exercise is picked.
+  function show(id) {
+    setPicked(id);
+    chart.current?.scrollIntoView?.({block: "center", behavior: still() ? "auto" : "smooth"});
+  }
 
   return (
     <>
@@ -128,20 +141,25 @@ export default function Progress({state, today}) {
         <h2>Strength records</h2>
         {best.length === 0 ? <p className="hint">Finish your first workout and your records will show here.</p> : (
           <>
-            <ul className="moves pick">
-              {best.map(([id, {value, unit, date}]) => (
+            <div className="lift-chart" ref={chart}>
+              <h3>{exercise(lift).name}</h3>
+              {series.length > 1
+                ? <LineChart key={lift} title={`${exercise(lift).name} chart`} unit={UNITS[best.find(([id]) => id === lift)[1].unit]} line={series} goal={goalLift} />
+                : <p className="hint">Do this exercise on two different days to see a chart.</p>}
+            </div>
+            <ul className="moves pick lifts">
+              {best.slice(0, all ? undefined : FEW).map(([id, {value, unit, date}]) => (
                 <li key={id}>
-                  <button type="button" aria-current={id === lift ? "true" : undefined} onClick={() => setPicked(id)}>
-                    <span>{exercise(id).name}<small>{showDay(date)}</small></span>
+                  <button type="button" aria-current={id === lift ? "true" : undefined} onClick={() => show(id)}>
+                    <FormThumb id={id} />
+                    <span><b>{exercise(id).name}</b><small>{showDay(date)}</small></span>
                     <b>{showNumber(value)} {UNITS[unit]}</b>
                   </button>
                 </li>
               ))}
             </ul>
+            {best.length > FEW && !all && <button type="button" onClick={() => setAll(true)}>Show all {best.length} records</button>}
             <p className="hint">Numbers in kg are your estimated one-rep best, worked out from your sets.</p>
-            {series.length > 1
-              ? <><h3>{exercise(lift).name}</h3><LineChart key={lift} title={`${exercise(lift).name} chart`} unit={UNITS[best.find(([id]) => id === lift)[1].unit]} line={series} goal={goalLift} /></>
-              : <p className="hint">Do {exercise(lift).name} on two different days to see a chart.</p>}
           </>
         )}
       </section>

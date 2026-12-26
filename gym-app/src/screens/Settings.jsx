@@ -1,6 +1,7 @@
 import {useState} from "react";
 import Dialog from "../ui/Dialog.jsx";
 import Field from "../ui/Field.jsx";
+import TabIcon from "../ui/TabIcon.jsx";
 import Setup from "./Setup.jsx";
 import {download, makeBackup, readBackup, restoreBackup} from "../backup.js";
 import {targets} from "../logic/nutrition.js";
@@ -86,7 +87,7 @@ export default function Settings({state, today}) {
 
   return (
     <>
-      <header className="top"><h1>Settings</h1></header>
+      <header className="top with-back"><a href="#/today" aria-label="Back to Today"><TabIcon name="back" /></a><h1>Settings</h1></header>
       <p role="status">{said}</p>
       {error && <p className="error" role="alert">{error}</p>}
 

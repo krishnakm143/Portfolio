@@ -1,10 +1,10 @@
 import {
-  ACESFilmicToneMapping, Bone, BufferAttribute, BufferGeometry, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial,
-  OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Skeleton, SkinnedMesh, Texture, WebGLRenderer
+  ACESFilmicToneMapping, Bone, BufferAttribute, BufferGeometry, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Skeleton, SkinnedMesh, Texture, Vector3, WebGLRenderer
 } from "three";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
-import {add, between, solve} from "./body.js";
-import {camera as eye, frameOf, posesOf} from "./frame.js";
+import {add, dot, mix, solve, unit} from "./body.js";
+import {camera as eye, frameAt, frameOf, poseAt, posesOf} from "./frame.js";
 import {makeGear} from "./gear.js";
 import {makeRig} from "./rig.js";
 
@@ -81,6 +81,18 @@ function skinMaterial(muscles, picture) {
   }, setPulse: value => { pulse.value = value; }};
 }
 
+// The right form, shown as a green shape behind the mistake: bright at the rim, so its outline reads well.
+function shadeOfRight() {
+  const material = new MeshBasicMaterial({color: "#ffffff"});
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTurn;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTurn = transformedNormal;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTurn;")
+      .replace("#include <color_fragment>", "float rim = pow(1.0 - abs(normalize(vTurn).z), 1.6);\ndiffuseColor.rgb = mix(vec3(0.03, 0.30, 0.13), vec3(0.25, 1.0, 0.5), rim);");
+  };
+  return material;
+}
+
 function person({info, position, normal, flat, skin, weight, paint, index}, picture) {
   const geometry = new BufferGeometry();
   const spots = new Float32Array(info.count * 3);
@@ -105,10 +117,48 @@ function person({info, position, normal, flat, skin, weight, paint, index}, pict
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;
   const rig = makeRig(info);
+  // The middle of every muscle on each side, then points all over it for when the middle looks away. Its name hangs on one of them.
+  const middles = Object.fromEntries(info.muscles.map((name, slot) => [name, [1, -1].map(side => {
+    const own = [];
+    for (let i = 0; i < info.count; i++) if (paint[i * SLOTS + slot] > 170 && spots[i * 3 + 2] * side > 0) own.push(i);
+    const center = [0, 1, 2].map(axis => own.reduce((sum, i) => sum + spots[i * 3 + axis], 0) / own.length);
+    const far = i => Math.hypot(...center.map((value, axis) => spots[i * 3 + axis] - value));
+    return [own.reduce((best, i) => far(i) < far(best) ? i : best, own[0]), ...own.filter((_, n) => n % Math.ceil(own.length / 14) === 0)];
+  })]));
+  const [point, sum] = [new Vector3(), new Vector3()];
+  const skinned = (index, list, size, w) => {
+    sum.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) {
+      const share = weight[index * 4 + k] / 255;
+      if (!share) continue;
+      point.set(list[index * size], list[index * size + 1], list[index * size + 2]);
+      const matrix = bones[skin[index * 4 + k]].matrixWorld;
+      sum.addScaledVector(w ? point.applyMatrix4(matrix) : point.transformDirection(matrix), share);
+    }
+    return sum.toArray();
+  };
+  const own = look.material;
+  const green = shadeOfRight();
   return {mesh, look, take(joints, holds) {
     const matrices = rig(joints, holds);
     info.bones.forEach((name, i) => bones[i].matrixWorld.copy(matrices[name]));
+  }, ghost(on) {
+    mesh.material = on ? green : own;
+  }, // Where a muscle is seen best from a side, or nothing when it is hidden.
+  spotOf(name, out) {
+    const seen = index => dot(unit(skinned(index, normal, 4, false)), out);
+    const best = list => list.reduce((a, b) => b[1] > a[1] ? b : a);
+    const sides = (middles[name] ?? []).map(list => list.map(index => [index, seen(index)]));
+    const middle = best(sides.map(list => list[0]));
+    const [index, share] = middle[1] > 0.3 ? middle : best(sides.flat());
+    return share > 0.3 ? skinned(index, spots, 3, true) : null;
   }};
+}
+
+// Where a mistake is seen. The skin of the back lies behind the middle of the spine.
+function faultOf({wrong: {spot}}, joints) {
+  if (spot === "back") return add(add(mix(mix(joints.pelvis, joints.chest, 0.5), joints.waist, 0.6), joints.front, -4), joints.frontLow, -4);
+  return spot === "hips" ? joints.pelvis : joints[spot];
 }
 
 const RAD = Math.PI / 180;
@@ -146,21 +196,29 @@ export function makePainter(body, picture, canvas = document.createElement("canv
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 3000);
 
   function paint(ctx, width, height, move, view) {
-    const {at, work = move.work, effort = 0.6, yaw, pitch, wrong = 0, trail = true, seconds = 0, room: pad = 0.88, yawFrom = yaw, yawTo = yaw, pitchFrom = pitch, pitchTo = pitch, turn = 1} = view;
+    const {at, work = move.work, effort = 0.6, yaw, pitch, wrong = 0, trail = true, seconds = 0, room: pad = 0.88, low = 0, aside = 0, frame, labels} = view;
+    // `low` keeps the bottom of the picture free for words, `aside` its right edge for buttons.
+    const [broad, tall] = [width - aside, height - low];
     const poses = posesOf(move, wrong);
-    const pose = between(poses.a, poses.b, at);
-    // Nobody holds perfectly still: a held pose breathes.
-    if (move.hold) pose.bend = (pose.bend ?? 0) + Math.sin(seconds * 1.7) * 1.2;
+    const pose = poseAt(poses, at);
+    // Nobody is perfectly still: the chest moves with the breath, most of all when a pose is held.
+    const breath = Math.sin(seconds * 1.7) * (move.hold ? 1.2 : 0.6);
+    pose.bend = (pose.bend ?? 0) + breath;
     const joints = solve(pose);
-    who.take(joints, move.holds ?? OPEN);
     who.look.light(work);
     who.look.setPulse(effort);
-    gear.place(move.props?.(joints, at) ?? []);
 
-    const [from, to] = [frameOf(move, yawFrom, pitchFrom), frameOf(move, yawTo, pitchTo)];
-    const box = from.map((value, i) => value + (to[i] - value) * turn);
-    const scale = Math.min(width * pad / (box[2] - box[0]), height * pad / (box[3] - box[1]), height / 120);
-    const [midX, midY] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    const see = eye(yaw, pitch);
+    const box = frame ? frameOf(move, ...frame) : frameAt(move, yaw, pitch);
+    let scale = Math.min(broad * pad / (box[2] - box[0]), tall * pad / (box[3] - box[1]), tall / 120);
+    let [midX, midY] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    if (wrong) {
+      // The camera moves in on the mistake.
+      const [x, y] = see(faultOf(move, solve(poseAt(posesOf(move, 1), 0.8))));
+      const [closer, towards] = move.wrong.close ?? [0.07, 0.14];
+      scale *= 1 + closer * wrong;
+      [midX, midY] = [midX + (x - midX) * towards * wrong, midY + (y - midY) * towards * wrong];
+    }
     const [a, b] = [yaw * RAD, pitch * RAD];
     // The screen's own directions in the room.
     const right = [Math.cos(a), 0, -Math.sin(a)];
@@ -170,7 +228,7 @@ export function makePainter(body, picture, canvas = document.createElement("canv
     camera.position.set(...middle.map((value, i) => value + out[i] * 900));
     camera.up.set(...up);
     camera.lookAt(...middle);
-    Object.assign(camera, {left: -width / 2 / scale, right: width / 2 / scale, top: height / 2 / scale, bottom: -height / 2 / scale});
+    Object.assign(camera, {left: -broad / 2 / scale, right: (width - broad / 2) / scale, top: tall / 2 / scale, bottom: (tall / 2 - height) / scale});
     camera.updateProjectionMatrix();
     // The lights turn with the camera, so every view is lit well.
     for (const [light, turned, high] of lights) {
@@ -183,20 +241,39 @@ export function makePainter(body, picture, canvas = document.createElement("canv
     // The canvas only grows, so two views of different sizes do not make it anew on every frame.
     if (canvas.width < size[0] || canvas.height < size[1]) renderer.setSize(Math.max(canvas.width, size[0]), Math.max(canvas.height, size[1]), false);
     renderer.setViewport(0, 0, ...size);
-    renderer.render(scene, camera);
-
+    const show = () => {
+      renderer.render(scene, camera);
+      ctx.drawImage(canvas, 0, canvas.height - size[1], ...size, 0, 0, width, height);
+    };
     ctx.clearRect(0, 0, width, height);
+    if (wrong) {
+      floor.visible = gear.group.visible = false;
+      who.ghost(true);
+      who.take(solve(poseAt(posesOf(move, 0), at)), move.holds ?? OPEN);
+      ctx.globalAlpha = 0.75 * wrong;
+      show();
+      ctx.globalAlpha = 1;
+      who.ghost(false);
+      floor.visible = gear.group.visible = true;
+    }
+    who.take(joints, move.holds ?? OPEN);
+    gear.place(move.props?.(joints, at) ?? []);
     ctx.save();
-    ctx.translate(width / 2 - midX * scale, height / 2 - midY * scale);
+    ctx.translate(broad / 2 - midX * scale, tall / 2 - midY * scale);
     ctx.scale(scale, scale);
-    const see = eye(yaw, pitch);
     if (trail && move.trail && !move.hold) path(ctx, see, move, poses, wrong, at);
     ctx.restore();
-    ctx.drawImage(canvas, 0, canvas.height - size[1], ...size, 0, 0, width, height);
+    show();
+    const place = point => {
+      const [x, y] = see(point);
+      return [broad / 2 + (x - midX) * scale, tall / 2 + (y - midY) * scale];
+    };
+    if (labels?.share) name(ctx, width, height, {...labels, wide: box[2] - box[0] > (box[3] - box[1]) * 1.15, body: Object.values(joints).filter(point => point?.length === 3).map(place)}, move.work.map(muscle => {
+      const spot = who.spotOf(muscle, out);
+      return spot && {text: labels.names[muscle], at: place(spot)};
+    }).filter(Boolean));
     if (wrong > 0.6) {
-      const spot = move.wrong.spot === "back" ? add(joints.waist, joints.front, -9) : move.wrong.spot === "hips" ? joints.pelvis : joints[move.wrong.spot];
-      const [x, y] = see(spot);
-      marker(ctx, width / 2 + (x - midX) * scale, height / 2 + (y - midY) * scale, seconds);
+      marker(ctx, ...place(faultOf(move, joints)), seconds);
     }
   }
   return {paint, renderer};
@@ -207,7 +284,7 @@ function path(ctx, see, move, poses, wrong, at) {
   const color = wrong > 0.5 ? "255,120,100" : "255,196,60";
   const steps = 24;
   const points = Array.from({length: steps + 1}, (_, i) => {
-    const joints = solve(between(poses.a, poses.b, i / steps));
+    const joints = solve(poseAt(poses, i / steps));
     return see(joints[move.trail === "hands" ? "handR" : move.trail]);
   });
   ctx.lineCap = "round";
@@ -229,5 +306,51 @@ function marker(ctx, x, y, seconds) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 7);
     ctx.stroke();
+  }
+}
+
+// The names of the working muscles beside the body, each with a line that grows out of it. `body` are points a name should not cover.
+function name(ctx, width, height, {share, wide, body, top = 26, tools = 170, bottom = 24}, list) {
+  ctx.font = "650 16px 'Saira Variable', sans-serif";
+  ctx.textBaseline = "middle";
+  const least = {left: top, right: top};
+  const count = {left: 0, right: 0};
+  const placed = list.sort((a, b) => a.at[1] - b.at[1]).map(({text, at: [x, y]}) => {
+    const long = ctx.measureText(text).width;
+    const spot = side => {
+      const line = Math.min(height - bottom, wide ? least[side] : Math.max(least[side], y - 14));
+      const left = side === "left" ? 16 : width - (line < tools ? 72 : 16) - long;
+      const covered = body.filter(([px, py]) => px > left - 16 && px < left + long + 16 && Math.abs(py - line) < 24).length;
+      return {side, line, left, covered};
+    };
+    // Above a lying body there is room on the left, beside a standing one on both sides.
+    const near = wide || x < width / 2 ? "left" : "right";
+    const [first, second] = near === "left" ? [spot("left"), spot("right")] : [spot("right"), spot("left")];
+    const full = !wide && count[first.side] > count[second.side] + 1;
+    const best = second.covered < first.covered || full && second.covered <= first.covered ? second : first;
+    count[best.side] += 1;
+    least[best.side] = best.line + 30;
+    return {...best, text, long, x, y};
+  });
+  let turn = 0;
+  for (const {text, long, x, y, side, line, left} of placed) {
+    const part = Math.min(1, Math.max(0, share * (1 + list.length * 0.22) - turn * 0.22));
+    turn += 1;
+    const from = side === "left" ? left + long + 8 : left - 8;
+    const reach = 1 - (1 - part) ** 3;
+    ctx.globalAlpha = Math.min(1, part * 2);
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (from - x) * reach, y + (line - y) * reach);
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5 * reach, 0, 7);
+    ctx.fill();
+    ctx.globalAlpha = Math.max(0, part * 2 - 1);
+    ctx.fillText(text, left, line);
+    ctx.globalAlpha = 1;
   }
 }

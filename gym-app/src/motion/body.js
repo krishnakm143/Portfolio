@@ -41,6 +41,14 @@ function arm(pose, side, shoulder, place) {
     const elbow = add(shoulder, upper, SIZE.upperArm);
     return {elbow, hand: add(elbow, aim(angles[2], angles[3], side), SIZE.forearm), pole: elbowWay(upper, aim(angles[2], angles[3], side), pole)};
   }
+  if (pose.hang) {
+    // A straight arm that holds something at this distance ahead, this far out.
+    const [x, z] = [pose.hang[0], pose.hang[1] * side];
+    const long = SIZE.upperArm + SIZE.forearm - 0.2;
+    const hand = [x, shoulder[1] - Math.sqrt(Math.max(0, long ** 2 - (x - shoulder[0]) ** 2 - (z - shoulder[2]) ** 2)), z];
+    const {middle, end} = reach(shoulder, hand, SIZE.upperArm, SIZE.forearm, pole);
+    return {elbow: middle, hand: end, pole};
+  }
   const target = pose.grip ? place(pose.grip, side) : left ? pose.handL ?? mirror(pose.hand) : pose.hand;
   const {middle, end} = reach(shoulder, target, SIZE.upperArm, SIZE.forearm, pole);
   return {elbow: middle, hand: end, pole, miss: length(sub(target, end))};
@@ -104,14 +112,15 @@ export function solve(pose) {
 const PLAIN = {lean: 0, bend: 0, tilt: 0, head: 0, toe: 0, toeL: 0, toeOut: 10};
 
 // Between two poses. An angle that only one pose has starts from the plain one, a limb stays where it is.
-export function between(from, to, t) {
+// `via` names what the pose looks like halfway where a straight line would go through a face or a knee. The way there is one smooth curve.
+export function between(from, to, t, via) {
   const pose = {};
+  const bow = 4 * t * (1 - t);
   for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
-    if (key === "handVia") continue;
     const [a, b] = [from[key] ?? PLAIN[key] ?? to[key], to[key] ?? PLAIN[key] ?? from[key]];
-    pose[key] = Array.isArray(a) ? a.map((value, index) => value + ((b[index] ?? value) - value) * t) : a + (b - a) * t;
+    const half = via?.[key];
+    const at = (start, end, middle) => start + (end - start) * t + (middle === undefined ? 0 : (middle - (start + end) / 2) * bow);
+    pose[key] = Array.isArray(a) ? a.map((value, index) => at(value, b[index] ?? value, half?.[index])) : at(a, b, half);
   }
-  // A hand that swings around a joint follows a curve through a point on the way.
-  if (to.handVia) pose.hand = mix(mix(from.hand, to.handVia, t), mix(to.handVia, to.hand, t), t);
   return pose;
 }

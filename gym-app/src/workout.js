@@ -1,4 +1,4 @@
-import {exercise} from "./logic/exercises.js";
+import {exercise, hasSides} from "./logic/exercises.js";
 import {getState, update} from "./store.js";
 import {startTimer, stopTimer} from "./timer.js";
 
@@ -18,8 +18,22 @@ export function completeSet(itemIndex, setIndex) {
   if (!item?.sets[setIndex]) return;
   changeSet(itemIndex, setIndex, {done: true});
   const more = getState().active.items.some(other => other.sets.some(set => !set.done));
-  if (more) startTimer(item.rest);
+  if (more) startTimer(item.rest, {itemIndex, setIndex});
   else stopTimer();
+}
+
+// A hold gets five seconds to get into position. One for each side runs twice.
+export function startHold(itemIndex, setIndex) {
+  const {exerciseId, sets} = getState().active.items[itemIndex];
+  startTimer(sets[setIndex].reps, {kind: "hold", itemIndex, setIndex, lead: 5, again: hasSides(exercise(exerciseId))});
+}
+
+export function endHold(timer) {
+  if (timer.again) startTimer(timer.seconds, {...timer, lead: 5, again: false, other: true});
+  else {
+    changeSet(timer.itemIndex, timer.setIndex, {reps: timer.seconds});
+    completeSet(timer.itemIndex, timer.setIndex);
+  }
 }
 
 export function changeWeight(itemIndex, direction) {

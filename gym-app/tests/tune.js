@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {addDays} from "../src/logic/dates.js";
 import {exercise} from "../src/logic/exercises.js";
-import {dayLoad, levelsOf, minutesOf, weekLoad} from "../src/logic/muscles.js";
+import {dayLoad, levelsOf, minutesOf, sessionFacts, sessionLoad, weekLoad} from "../src/logic/muscles.js";
 import {buildPlan} from "../src/logic/plan.js";
 import {keepTune, nextCheckOn, reviewPlan, tellChange, tunePlan, undoTune} from "../src/logic/tune.js";
 
@@ -136,6 +136,16 @@ describe("muscle load", () => {
     const sessions = [7, 6, 0].map(ago => ({date: addDays(TODAY, -ago), items: [{exerciseId: "bench-press", sets: [{done: true}, {done: false}]}]}));
     expect(weekLoad(sessions, TODAY).chest).toBe(2);
     expect(weekLoad([], TODAY)).toEqual({});
+  });
+
+  it("sums up a finished workout, holds not counted as reps", () => {
+    const set = (reps, done = true) => ({reps, done, weight: null});
+    const session = {startedAt: "2026-12-26T06:00:00Z", finishedAt: "2026-12-26T06:41:20Z", items: [
+      {exerciseId: "push-up", sets: [set(12), set(10), set(10, false)]}, {exerciseId: "plank", sets: [set(30)]}, {exerciseId: "barbell-squat", sets: [set(5, false)]}
+    ]};
+    expect(sessionFacts(session)).toEqual({minutes: 41, sets: 3, reps: 22});
+    expect(sessionFacts({...session, finishedAt: "2026-12-27T06:00:00Z"}).minutes).toBe(null);
+    expect(sessionLoad(session)).toMatchObject({chest: 2, abs: 1, quads: 0});
   });
 
   it("turns sets into light from 0 to 1", () => {

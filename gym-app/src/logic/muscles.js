@@ -1,5 +1,6 @@
 import {MOVES} from "../motion/moves.js";
 import {addDays} from "./dates.js";
+import {exercise} from "./exercises.js";
 
 // The first muscle of an exercise does most of the work, so a set counts fully for it and half for the others.
 function count(items) {
@@ -12,10 +13,20 @@ function count(items) {
 
 export const dayLoad = day => count(day.items.map(({exerciseId, sets}) => ({exerciseId, done: sets})));
 
+const doneOf = items => items.map(({exerciseId, sets}) => ({exerciseId, done: sets.filter(set => set.done).length}));
+export const sessionLoad = session => count(doneOf(session.items));
+
+// What a finished workout came to. A workout that was left open for hours has no honest length.
+export function sessionFacts({items, startedAt, finishedAt}) {
+  const minutes = Math.max(1, Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 60000));
+  const done = items.flatMap(({exerciseId, sets}) => sets.filter(set => set.done).map(({reps}) => exercise(exerciseId).kind === "timed" ? 0 : reps));
+  return {minutes: minutes <= 240 ? minutes : null, sets: done.length, reps: done.reduce((sum, reps) => sum + reps, 0)};
+}
+
 // Sets for each muscle in the last seven days, today included.
 export function weekLoad(sessions, today) {
   const from = addDays(today, -6);
-  return count(sessions.filter(({date}) => date >= from && date <= today).flatMap(({items}) => items.map(({exerciseId, sets}) => ({exerciseId, done: sets.filter(set => set.done).length}))));
+  return count(sessions.filter(({date}) => date >= from && date <= today).flatMap(({items}) => doneOf(items)));
 }
 
 // How brightly the figure shows each muscle. `full` sets are enough for the brightest.

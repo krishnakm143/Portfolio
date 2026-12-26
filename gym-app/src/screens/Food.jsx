@@ -1,4 +1,4 @@
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import Field from "../ui/Field.jsx";
 import Ring from "../ui/Ring.jsx";
 import {addDays} from "../logic/dates.js";
@@ -7,6 +7,26 @@ import {targets} from "../logic/nutrition.js";
 import {num} from "../logic/validate.js";
 import {showDay, showNumber, signed} from "../format.js";
 import {newId, update} from "../store.js";
+
+const FEW = 12;
+
+// The day's totals stay in sight while adding food further down.
+function Totals({rings, items}) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const watch = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    watch.observe(rings.current);
+    return () => watch.disconnect();
+  }, [rings]);
+  return (
+    <div className="totals" data-show={show || undefined} aria-hidden="true">
+      {items.map(({now, goal, unit}) => (
+        <p key={unit}><b>{showNumber(now)}</b> of {showNumber(goal)} {unit}<i><i style={{transform: `scaleX(${Math.min(1, goal ? now / goal : 0)})`}} /></i></p>
+      ))}
+    </div>
+  );
+}
 
 function Custom({onAdd}) {
   const [draft, setDraft] = useState({name: "", kcal: "", protein: ""});
@@ -44,6 +64,8 @@ export default function Food({state, today}) {
   const [day, setDay] = useState(today);
   const [query, setQuery] = useState("");
   const [said, setSaid] = useState("");
+  const [all, setAll] = useState(false);
+  const rings = useRef(null);
   const entries = state.food[day] ?? [];
   const kg = state.weights.at(-1)?.kg ?? state.profile.startKg;
   const goal = targets(state.profile, kg);
@@ -75,6 +97,10 @@ export default function Food({state, today}) {
     return map;
   }, {}));
 
+  const eaten = {};
+  for (const {name} of entries) eaten[name] = (eaten[name] ?? 0) + 1;
+  const short = all || query.trim() ? list : list.slice(0, FEW);
+
   return (
     <>
       <header className="top">
@@ -85,7 +111,8 @@ export default function Food({state, today}) {
           <button type="button" className="step" aria-label="Next day" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}>›</button>
         </div>
       </header>
-      <div className="rings">
+      <Totals rings={rings} items={[{now: sum("kcal"), goal: kcalGoal, unit: "kcal"}, {now: sum("protein"), goal: goal.protein, unit: "g protein"}]} />
+      <div className="rings" ref={rings}>
         <Ring show={showNumber} label="Calories" now={sum("kcal")} goal={kcalGoal} unit="kcal" />
         <Ring show={showNumber} label="Protein" now={sum("protein")} goal={goal.protein} unit="g" />
       </div>
@@ -108,18 +135,20 @@ export default function Food({state, today}) {
       )}
 
       <section>
-        <h2>Add</h2>
+        <h2>Add food</h2>
         <Field label="Search food" type="search" value={query} onChange={event => setQuery(event.target.value)} />
         <ul className="foods">
-          {list.map(food => (
+          {short.map(food => (
             <li key={food.id}>
               <button type="button" onClick={() => add(food)}>
                 <span>{food.name}<small>{food.portion}: {food.kcal} kcal, {food.protein} g protein</small></span>
+                {eaten[food.name] > 0 && <b className="times" key={eaten[food.name]}><span className="hidden">Eaten </span>× {eaten[food.name]}</b>}
                 <i aria-hidden="true">+</i>
               </button>
             </li>
           ))}
         </ul>
+        {short.length < list.length && <button type="button" onClick={() => setAll(true)}>Show all {list.length} foods</button>}
         {list.length === 0 && <p className="hint">"{query}" is not in the list. Add it yourself below.</p>}
         <Custom onAdd={add} />
       </section>

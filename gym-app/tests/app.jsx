@@ -74,6 +74,8 @@ test("setup to a finished workout, with the next weight and a reload in between"
   click("End here");
   click("Save and finish");
   expect(screen.getByRole("heading", {name: "Workout done"})).toBeTruthy();
+  expect(screen.getByText("sets").nextSibling.textContent).toBe(String(first.sets.length));
+  expect(screen.getByRole("heading", {name: "Muscles you trained"})).toBeTruthy();
   const {step, name} = exercise(first.exerciseId);
   expect(screen.getByText(name, {exact: false}).closest("li").textContent).toContain(String(first.target.weight + step));
   expect(store.getState().sessions).toHaveLength(1);
@@ -88,6 +90,95 @@ test("fewer reps can be entered after a set", async () => {
   click("One less");
   click("One less");
   expect(store.getState().active.items[0].sets[0]).toMatchObject({done: true, reps: reps - 2});
+});
+
+const jump = seconds => { for (let i = 0; i < seconds * 4; i += 1) act(() => vi.advanceTimersByTime(250)); };
+const plan = (...items) => act(() => store.update(now => ({...now, active: {...now.active, items: items.map(([exerciseId, sets, reps, weight = null]) => (
+  {exerciseId, target: {weight, reps, sets}, rest: 60, sets: Array.from({length: sets}, () => ({weight, reps, done: false}))}))}})));
+
+test("a break shows the time, the set just done and what comes next, then goes there by itself", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  plan(["bench-press", 1, 8, 60], ["barbell-row", 2, 10, 40]);
+  vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"]});
+  try {
+    click("More weight");
+    click("Set 1 done");
+    expect(screen.getAllByRole("timer")).toHaveLength(1);
+    expect(screen.getByRole("timer").textContent).toMatch(/^1:00/);
+    expect(screen.getByText("Set 1 of 2, 40 kg × 10")).toBeTruthy();
+    click("+30 sec");
+    expect(screen.getByRole("timer").textContent).toMatch(/^1:30/);
+    expect(store.getState().active.items[0].sets[0]).toMatchObject({done: true, weight: 62.5, reps: 8});
+    jump(91);
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.getByRole("heading", {level: 1, name: "Barbell Row"})).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a hold starts after five seconds to get ready, and an early stop saves the seconds held", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  plan(["plank", 3, 30], ["barbell-row", 2, 10, 40]);
+  const sets = () => store.getState().active.items[0].sets;
+  vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"]});
+  try {
+    click("Start set 1");
+    expect(screen.getByRole("timer", {name: "Get ready"}).textContent).toMatch(/^5/);
+    click("Cancel");
+    expect(sets()[0].done).toBe(false);
+    click("Start set 1");
+    jump(5.5);
+    expect(screen.getByRole("timer", {name: "Hold"})).toBeTruthy();
+    jump(30);
+    expect(sets()[0]).toMatchObject({done: true, reps: 30});
+    click("Start now");
+    click("Start set 2");
+    jump(17);
+    click("Stop and save");
+    expect(sets()[1]).toMatchObject({done: true, reps: 12});
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a hold for each side runs twice before the set counts", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  plan(["side-plank", 2, 10]);
+  vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"]});
+  try {
+    click("Start set 1");
+    jump(15.5);
+    expect(store.getState().active.items[0].sets[0].done).toBe(false);
+    expect(screen.getByText("Switch sides")).toBeTruthy();
+    jump(15.5);
+    expect(store.getState().active.items[0].sets[0].done).toBe(true);
+    click("Start now");
+    click("Start set 2");
+    jump(8);
+    expect(screen.getByRole("button", {name: "Cancel"})).toBeTruthy();
+    jump(4);
+    click("Stop this side");
+    jump(12.5);
+    expect(store.getState().active.items[0].sets[1]).toMatchObject({done: true, reps: 7});
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("the timer of a break moves to the bottom bar on other screens", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  fireEvent.click(screen.getByRole("button", {name: /^Set 1,/}));
+  act(() => { location.hash = "#/food"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
+  expect(within(screen.getByRole("timer")).getByRole("button", {name: "Skip"})).toBeTruthy();
 });
 
 test("food is added, counted and taken off", async () => {

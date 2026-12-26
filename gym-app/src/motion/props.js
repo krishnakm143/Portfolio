@@ -44,13 +44,9 @@ export const bottles = joints => HANDS.flatMap(hand => {
   return [rod(add(at, [-8, 0, 0]), add(at, [8, 0, 0]), 4, "water"), rod(add(at, [11, 0, 0]), add(at, [13, 0, 0]), 1.8, "mat")];
 });
 
-export function bag([x, y, z = 0], tall = 30, deep = 17) {
-  return [
-    box(x - deep / 2, x + deep / 2, y - tall / 2, y + tall / 2, 13, "bag"),
-    box(x + deep / 2, x + deep / 2 + 4, y - tall / 2 + 2, y + 1, 9, "bag"),
-    rod([x, y + tall / 2 + 2, z - 5], [x, y + tall / 2 + 2, z + 5], 1.4, "iron")
-  ];
-}
+// A school bag standing along `up`, its front pocket towards `front`.
+export const pack = (center, up, front, tall = 30, deep = 17) => [{pack: center, up, front, tall, deep, wide: 26, tone: "bag", from: add(center, up, -tall / 2 + 8), to: add(center, up, tall / 2 - 8), r: 13}];
+export const bag = (center, tall, deep) => pack([center[0], center[1], center[2] ?? 0], [0, 1, 0], [1, 0, 0], tall, deep);
 
 const legs = (xs, top, width) => xs.flatMap(x => [-width + 3, width - 3].map(z => rod([x, 1, z], [x, top, z], 1.8, "metal")));
 export const bench = (x0, x1, top, width = 13) => [box(x0, x1, top - 6, top, width), ...legs([x0 + 8, x1 - 8], top - 6, width)];
