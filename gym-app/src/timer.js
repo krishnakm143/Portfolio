@@ -28,6 +28,14 @@ export function readySound() {
   } catch { /* no sound */ }
 }
 
+// A call, another app or a locked screen stops the sound, and an iPhone does not start it again by itself.
+function wakeSound() {
+  if (sound && sound.state !== "running") sound.resume().catch(() => { /* the next tap tries again */ });
+}
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") wakeSound();
+});
+
 // `lead` gives time to get into position before the seconds count.
 export function startTimer(seconds, details = {}) {
   readySound();
@@ -64,6 +72,7 @@ export function useLeft() {
 
 function beep(pitch, at = 0, long = 0.2) {
   if (!sound) return;
+  wakeSound();
   const tone = sound.createOscillator();
   const volume = sound.createGain();
   tone.frequency.value = pitch;

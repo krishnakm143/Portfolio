@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import Field from "../ui/Field.jsx";
 import Ring from "../ui/Ring.jsx";
+import TabIcon from "../ui/TabIcon.jsx";
 import {addDays} from "../logic/dates.js";
 import {FOODS, searchFoods} from "../logic/foods.js";
-import {targets} from "../logic/nutrition.js";
+import {dayGoals} from "../logic/nutrition.js";
 import {num} from "../logic/validate.js";
 import {showDay, showNumber, signed} from "../format.js";
 import {newId, update} from "../store.js";
@@ -67,9 +68,7 @@ export default function Food({state, today}) {
   const [all, setAll] = useState(false);
   const rings = useRef(null);
   const entries = state.food[day] ?? [];
-  const kg = state.weights.at(-1)?.kg ?? state.profile.startKg;
-  const goal = targets(state.profile, kg);
-  const kcalGoal = state.calories.kcal || goal.kcal;
+  const goal = dayGoals(state);
   const sum = field => entries.reduce((total, item) => total + item[field], 0);
   const last = state.calories.history.at(-1);
 
@@ -104,24 +103,23 @@ export default function Food({state, today}) {
   return (
     <>
       <header className="top">
-        <h1>Food</h1>
+        <div><h1>Food</h1><p>{day === today ? "Today" : showDay(day)}</p></div>
         <div className="day-pick">
-          <button type="button" className="step" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
-          <b>{day === today ? "Today" : showDay(day)}</b>
-          <button type="button" className="step" aria-label="Next day" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}>›</button>
+          <button type="button" className="round" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}><TabIcon name="back" size={20} /></button>
+          <button type="button" className="round" aria-label="Next day" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}><TabIcon name="next" size={20} /></button>
         </div>
       </header>
-      <Totals rings={rings} items={[{now: sum("kcal"), goal: kcalGoal, unit: "kcal"}, {now: sum("protein"), goal: goal.protein, unit: "g protein"}]} />
+      <Totals rings={rings} items={[{now: sum("kcal"), goal: goal.kcal, unit: "kcal"}, {now: sum("protein"), goal: goal.protein, unit: "g protein"}]} />
       <div className="rings" ref={rings}>
-        <Ring show={showNumber} label="Calories" now={sum("kcal")} goal={kcalGoal} unit="kcal" />
-        <Ring show={showNumber} label="Protein" now={sum("protein")} goal={goal.protein} unit="g" />
+        <Ring show={showNumber} tone="kcal" label="Calories" now={sum("kcal")} goal={goal.kcal} unit="kcal" />
+        <Ring show={showNumber} tone="protein" label="Protein" now={sum("protein")} goal={goal.protein} unit="g" />
       </div>
       {last && <p className="note">Target changed by {signed(last.delta)} kcal on {showDay(last.date)}. {last.why}</p>}
       {goal.note && <p className="note">{goal.note}</p>}
       <p className="hidden" role="status">{said}</p>
 
       {grouped.length > 0 && (
-        <section>
+        <section className="card">
           <h2>What you ate</h2>
           <ul className="foods eaten">
             {grouped.map(({ids, name, kcal, protein}) => (
@@ -134,7 +132,7 @@ export default function Food({state, today}) {
         </section>
       )}
 
-      <section>
+      <section className="card">
         <h2>Add food</h2>
         <Field label="Search food" type="search" value={query} onChange={event => setQuery(event.target.value)} />
         <ul className="foods">

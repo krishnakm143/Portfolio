@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@fontsource-variable/saira": "^6.0.0",
+    "@fontsource-variable/sn-pro": "^6.0.0",
     "@netlify/blobs": "^11.1.15",
     "idb": "^8.0.4",
     "react": "^19.3.1",

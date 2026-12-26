@@ -91,3 +91,9 @@ export function reviewCalories(state, today) {
   const goalText = ratePerWeek === 0 ? "to stay the same" : `to ${ratePerWeek < 0 ? "lose" : "gain"} ${round(Math.abs(ratePerWeek), 2)} kg a week`;
   return change(kcal, `Your weight is ${speed(actual)} and the target is ${goalText}, so eat ${Math.abs(kcal - calories.kcal)} kcal ${kcal < calories.kcal ? "less" : "more"} a day.`);
 }
+
+// Calories and protein to aim for today. The calories may have been changed since by the weekly review.
+export function dayGoals({profile, weights, calories}) {
+  const goal = targets(profile, weights.at(-1)?.kg ?? profile.startKg);
+  return {...goal, kcal: calories.kcal || goal.kcal};
+}

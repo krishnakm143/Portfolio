@@ -5,6 +5,7 @@ import {EXERCISES, candidates, exercise, hasSides, inEachHand, platesPerSide} fr
 import {FOODS, searchFoods} from "../src/logic/foods.js";
 import {eta, goalPath, trend} from "../src/logic/goal.js";
 import {reviewCalories, targets} from "../src/logic/nutrition.js";
+import {dayLoad} from "../src/logic/muscles.js";
 import {addSets, buildPlan, planItem} from "../src/logic/plan.js";
 import {estimatedStart, finishSession, prescribe, startSession, startingWeight} from "../src/logic/progress.js";
 import {bests, liftSeries, newRecords, oneRepMax} from "../src/logic/records.js";
@@ -175,7 +176,7 @@ describe("plan", () => {
         for (const {exerciseId, sets, reps, rest} of day.items) {
           const move = exercise(exerciseId);
           expect(candidates(move.pattern, profile.equipment), where).toContain(move);
-          expect(sets >= 2 && sets <= 4, where).toBe(true);
+          expect(sets >= 2 && sets <= 5, where).toBe(true);
           expect(reps >= 5 && rest >= 60, where).toBe(true);
           if (move.kind === "barbell") expect(estimatedStart(move, profile), where).toBeGreaterThanOrEqual(20);
         }
@@ -201,12 +202,25 @@ describe("plan", () => {
 
   it("sets reps, rest and sets by goal and experience", () => {
     const bench = profile => buildPlan(profile).days[0].items.find(({exerciseId}) => exerciseId === "bench-press");
-    expect(bench(MAN)).toEqual({exerciseId: "bench-press", sets: 3, reps: 10, rest: 90});
-    expect(bench(CUTTING)).toEqual({exerciseId: "bench-press", sets: 3, reps: 12, rest: 60});
+    expect(bench(MAN)).toMatchObject({exerciseId: "bench-press", reps: 10, rest: 90});
+    expect(bench(CUTTING)).toEqual({exerciseId: "bench-press", sets: 3, reps: 12, rest: 90});
     expect(bench({...STRONG, experience: "regular"})).toEqual({exerciseId: "bench-press", sets: 4, reps: 5, rest: 180});
-    expect(planItem("dumbbell-curl", STRONG)).toEqual({exerciseId: "dumbbell-curl", sets: 3, reps: 8, rest: 60});
-    expect(planItem("plank", {...MAN, experience: "new"})).toEqual({exerciseId: "plank", sets: 2, reps: 20, rest: 60});
+    expect(planItem("dumbbell-curl", STRONG)).toEqual({exerciseId: "dumbbell-curl", sets: 3, reps: 8, rest: 75});
+    expect(planItem("plank", {...MAN, experience: "new"})).toEqual({exerciseId: "plank", sets: 2, reps: 20, rest: 75});
     expect(planItem("push-up", STRONG).reps).toBe(8);
+  });
+
+  it("gives a growing muscle about ten sets a week, and beginners less", () => {
+    const week = profile => {
+      const sum = {};
+      const {days} = buildPlan(profile);
+      for (const day of days) for (const [muscle, sets] of Object.entries(dayLoad(day))) sum[muscle] = (sum[muscle] ?? 0) + sets;
+      return {sum, most: Math.max(...days.map(({items}) => items.reduce((total, {sets}) => total + sets, 0)))};
+    };
+    const grown = week({...MAN, goal: "muscle", experience: "regular", equipment: "gym", daysPerWeek: 4});
+    for (const muscle of ["chest", "back", "quads", "hams", "shoulders"]) expect(grown.sum[muscle], muscle).toBeGreaterThanOrEqual(10);
+    expect(grown.most).toBeLessThanOrEqual(22);
+    expect(week({...MAN, goal: "muscle", experience: "new", equipment: "gym", daysPerWeek: 4}).sum.chest).toBe(6);
   });
 
   it("gives a light new lifter no barbell that is too heavy and no hard bodyweight moves", () => {
@@ -223,7 +237,7 @@ describe("plan", () => {
     expect(ids).toContain("deadlift");
   });
 
-  it("adds sets where the muscle is the main one, spread out and never past 5", () => {
+  it("adds sets where the muscle is the main one, spread out and never past 6", () => {
     const plan = {days: [
       {name: "A", items: [item("bench-press", 10, 3), item("barbell-row", 10, 3)]},
       {name: "B", items: [item("bench-press", 10, 3), item("pec-deck", 10, 4)]}
@@ -233,7 +247,7 @@ describe("plan", () => {
     expect(two.plan.days.map(({items}) => items.map(({sets}) => sets))).toEqual([[4, 3], [4, 4]]);
     expect(two.changed).toEqual(["bench-press"]);
     expect(plan).toEqual(copy);
-    expect(addSets(plan, "chest", 50).plan.days.map(({items}) => items.map(({sets}) => sets))).toEqual([[5, 3], [5, 5]]);
+    expect(addSets(plan, "chest", 50).plan.days.map(({items}) => items.map(({sets}) => sets))).toEqual([[6, 3], [6, 6]]);
     expect(addSets(plan, "glutes", 2)).toEqual({plan, changed: []});
     expect(addSets(plan, "chest", 0).changed).toEqual([]);
   });

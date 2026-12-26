@@ -1,6 +1,6 @@
 # Next Rep
 
-A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI. A moving 3D figure shows how to get set, each part of the movement and the most common mistake for each of the 71 exercises. During a workout it counts the reps, and it times holds and breaks.
+A phone-first gym app for members. It plans the workout, raises the weight when all reps are done, tracks food and body weight, and compares weekly progress photos with the help of AI. A moving 3D figure shows how to get set, each part of the movement and the most common mistake for each of the 72 exercises. During a workout it counts the reps, and it times holds and breaks. Progress shows a calendar of workouts, four-week trends and awards.
 
 There is no login. Workouts, food, weight and photos stay in the browser of the phone. Only the photo check uses a server, and that server does not save photos.
 
@@ -51,8 +51,24 @@ These are fixed rules, not AI. Nothing leaves the phone.
 - `public/body.bin` and `public/body.webp` are the body. `node tools/body.mjs <path to a MakeHuman checkout>` makes them (needs ffmpeg).
 - `public/moves/*.webp` are still pictures, for lists and for phones without 3D. Run `node tools/stills.mjs` after changing a pose (needs Playwright).
 - The body is made from the base mesh and targets of [MakeHuman](https://github.com/makehumancommunity/makehuman), which are free to use (CC0).
-- `node tools/check-moves.mjs` checks all 71 for feet and hands that slip, joints that fold too far, a body that would fall over, and parts that go through the floor or the equipment. Run it after changing a pose.
-- The poses were made by hand and have not been checked by a trainer.
+- `node tools/check-moves.mjs` checks all 72 for feet and hands that slip, joints that fold too far, a body that would fall over, and parts that go through the floor or the equipment. Run it after changing a pose.
+- The poses were made by hand and compared with the written guidance under Sources. No trainer has looked at them yet.
+- If a phone takes the graphics memory away, the still pictures stand in until it comes back (`src/motion/painter.js`).
+
+## The training and food rules
+
+They are in `src/logic/plan.js`, `progress.js` and `nutrition.js`.
+
+- Breaks are 3 minutes for strength, 90 seconds for muscle and fat loss, and 75 seconds for small exercises.
+- For the muscle goal, members with some experience get about 10 sets a week for each muscle when they train four days. Beginners get less. A helper muscle counts half.
+- Protein, the speed of weight loss and the speed of weight gain follow the papers under Sources.
+
+## On an iPhone
+
+- An app on the Home Screen has its own empty storage. So the first screen tells new members to add it before they type anything in, and offers **Restore backup** to those who used it in Safari before.
+- Safari can clear the data of a website that was not opened for a week. An app on the Home Screen is not affected.
+- The beeps follow the silent switch.
+- Safari has open reports of pages that turn black when it blends two screens with 3D on them. There the new screen fades in with plain CSS instead (`src/ui/morph.js`).
 
 ## Good to know
 
@@ -68,6 +84,26 @@ These are fixed rules, not AI. Nothing leaves the phone.
 
 - `src/logic/` training, food and goal rules, with no browser code
 - `src/screens/` one file per screen
+- `src/ui/` the parts the screens share
 - `src/motion/` the 3D figure and its moves
 - `src/store.js`, `src/photos.js` what is saved on the phone
 - `server/`, `netlify/functions/` the photo check
+
+## Sources
+
+Training and food:
+
+- Sets, weights and frequency: [ACSM position stand 2026](https://doi.org/10.1249/MSS.0000000000003897), [weekly sets, Pelland and others](https://doi.org/10.1007/s40279-025-02344-w)
+- Breaks: [Singer and others 2024](https://doi.org/10.3389/fspor.2024.1429789)
+- Protein: [Morton and others 2018](https://doi.org/10.1136/bjsports-2017-097608), [ISSN position stand 2017](https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0177-8)
+- Speed of weight loss: [Garthe and others 2011](https://doi.org/10.1123/ijsnem.21.2.97). Speed of weight gain: [Iraki and others 2019](https://doi.org/10.3390/sports7070154)
+
+Form of the exercises:
+
+- Squat: [ACE](https://www.acefitness.org/resources/everyone/exercise-library/11/back-squat/). Lunge: [Journal of Applied Biomechanics](https://doi.org/10.1123/jab.2021-0313). Step-up: [Human Kinetics](https://us.humankinetics.com/blogs/excerpt/step-up). Leg press: [NASM](https://www.nasm.org/resource-center/exercise-library/leg-press)
+- Deadlift: [ACE](https://www.acefitness.org/continuing-education/certified/december-2024/8762/the-ace-do-it-better-series-the-deadlift/). Romanian deadlift: [NASM](https://blog.nasm.org/romanian-deadlift-basics). Hip thrust: [Bret Contreras](https://bretcontreras.com/how-to-hip-thrust/). Glute bridge: [ACE](https://www.acefitness.org/resources/everyone/exercise-library/66/glute-bridge/)
+- Bench press: [Frontiers in Physiology](https://doi.org/10.3389/fphys.2024.1393235). Bench dip: [IJERPH](https://doi.org/10.3390/ijerph192013211). Pike push-up: [NASM](https://www.nasm.org/resource-center/exercise-library/pike-push-up)
+- Barbell row: [Human Kinetics](https://us.humankinetics.com/blogs/excerpt/bent-over-row). Pulldown: [NASM](https://blog.nasm.org/biomechanics-of-the-lat-pulldown). Face pull: [NASM](https://www.nasm.org/resource-center/exercise-library/face-pull). Lateral raise: [ACE](https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/)
+- Crunch: [Mayo Clinic](https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/abdominal-crunch/vid-20084664). Dead bug: [UCLA Health](https://www.uclahealth.org/sports-performance/core-and-abs-exercise-technique). Hanging knee raise: [Healthline](https://www.healthline.com/health/fitness/hanging-knee-raises)
+
+Open points: the sources do not agree on the bench angle for incline presses (the app uses 30 degrees, ACE says 45 to 60). No good source was found for the leg curl and leg extension machines, the reverse fly, the superman and the towel moves.

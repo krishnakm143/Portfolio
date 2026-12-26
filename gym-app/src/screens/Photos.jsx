@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import Camera from "../ui/Camera.jsx";
 import Dialog from "../ui/Dialog.jsx";
 import Field from "../ui/Field.jsx";
+import Top from "../ui/Top.jsx";
 import {runPhotoCheck} from "../api.js";
 import {nextCheckinIn} from "../logic/checkin.js";
 import {exercise} from "../logic/exercises.js";
@@ -114,7 +115,7 @@ function Compare({checkins}) {
     </label>
   );
   return (
-    <section>
+    <section className="card">
       <h2>Before and now</h2>
       <div className="camera-row" role="group" aria-label="Pose">
         {ORDER.map(item => <button key={item} type="button" aria-pressed={pose === item} onClick={() => setPose(item)}>{POSES[item]}</button>)}
@@ -190,7 +191,7 @@ export default function Photos({state, today}) {
 
   return (
     <>
-      <header className="top"><h1>Photo check-in</h1></header>
+      <Top title="Photo check-in" />
       {error && <p className="error" role="alert">{error}</p>}
       {!last && (
         <>
@@ -204,7 +205,7 @@ export default function Photos({state, today}) {
         : <p className="lead">Next check-in {wait === 1 ? "tomorrow" : `in ${wait} days`}. {last.date === today && <button type="button" className="link" onClick={start}>Take today's photos again</button>}</p>}
 
       {last && (
-        <section aria-live="polite" aria-busy={busy}>
+        <section className="card" aria-live="polite" aria-busy={busy}>
           <h2>Check-in on {showDay(last.date)}</h2>
           {busy && <p className="working">The AI is comparing your photos. This can take up to a minute.</p>}
           {!busy && last.result && <Result state={state} checkin={last} onRetake={start} />}
@@ -222,7 +223,7 @@ export default function Photos({state, today}) {
       )}
       {comparable && <Compare checkins={checkins} />}
       {last && (
-        <details className="fold">
+        <details className="card fold">
           <summary>Older check-ins</summary>
           <ul className="moves">
             {[...checkins].reverse().map(item => (

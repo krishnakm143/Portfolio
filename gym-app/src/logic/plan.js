@@ -1,4 +1,5 @@
 import {candidates, exercise, fitsEquipment} from "./exercises.js";
+import {dayLoad, mainMuscle} from "./muscles.js";
 import {estimatedStart} from "./progress.js";
 
 const COMPOUND = ["squat", "hinge", "push_h", "push_v", "pull_h", "pull_v", "lunge"];
@@ -26,8 +27,10 @@ const SPLITS = {
 const SETS = {new: {big: 3, small: 2}, some: {big: 3, small: 3}, regular: {big: 4, small: 3}};
 const REPS = {strength: {big: 5, small: 8}, muscle: {big: 10, small: 10}, fat_loss: {big: 12, small: 12}};
 const SECONDS = {new: 20, some: 30, regular: 45};
-const REST = {strength: 180, muscle: 90, fat_loss: 60};
-export const MAX_SETS = 5;
+// Breaks of more than a minute keep a little more muscle. More than a minute and a half only helps strength.
+const REST = {strength: 180, muscle: 90, fat_loss: 90};
+const SMALL_REST = 75;
+export const MAX_SETS = 6;
 
 export function tooMuch(item, profile) {
   if (item.kind === "barbell" && estimatedStart(item, profile) < 20) return true;
@@ -59,13 +62,38 @@ export function planItem(exerciseId, {goal, experience}) {
     exerciseId,
     sets: SETS[experience][size],
     reps: item.kind === "timed" ? SECONDS[experience] : reps,
-    rest: isBig(item) ? REST[goal] : 60
+    rest: isBig(item) ? REST[goal] : SMALL_REST
   };
+}
+
+// About ten sets a week make a muscle grow well. Arms, calves and stomach get theirs from the plan as it is.
+const GROW = ["chest", "back", "quads", "hams", "shoulders"];
+const GROW_SETS = 10;
+const MOST = {some: {sets: 4, day: 20}, regular: {sets: 5, day: 22}};
+
+function fillUp(plan, {goal, experience}) {
+  const most = MOST[experience];
+  if (goal !== "muscle" || !most) return plan;
+  const total = ({items}) => items.reduce((sum, {sets}) => sum + sets, 0);
+  const week = muscle => plan.days.reduce((sum, day) => sum + (dayLoad(day)[muscle] ?? 0), 0);
+  // On a full day a small exercise gives a set away, when its muscle has more than enough.
+  const spare = ({items}) => items.find(({exerciseId, sets}) => sets > 2 && !isBig(exercise(exerciseId)) && week(mainMuscle(exerciseId)) > GROW_SETS + 1);
+  for (const muscle of GROW) {
+    while (week(muscle) < GROW_SETS) {
+      const open = plan.days.flatMap(day => day.items.filter(({exerciseId, sets}) => mainMuscle(exerciseId) === muscle && sets < most.sets).map(item => ({day, item})))
+        .filter(({day}) => total(day) < most.day || spare(day)).sort((a, b) => a.item.sets - b.item.sets);
+      if (!open.length) break;
+      const [{day, item}] = open;
+      if (total(day) >= most.day) spare(day).sets -= 1;
+      item.sets += 1;
+    }
+  }
+  return plan;
 }
 
 export function buildPlan(profile) {
   const count = profile.experience === "new" ? 5 : 6;
-  return {
+  return fillUp({
     days: SPLITS[profile.daysPerWeek].map(([name, slots]) => {
       const used = [];
       for (const slot of slots.slice(0, count)) {
@@ -75,7 +103,7 @@ export function buildPlan(profile) {
       // Big lifts while fresh, core last so it is not tired during them.
       return {name, items: used.sort((a, b) => rank(a) - rank(b)).map(item => planItem(item.id, profile))};
     })
-  };
+  }, profile);
 }
 
 // The lifts a strength goal can be set for: every plan trains them.

@@ -1,9 +1,12 @@
 import {useState} from "react";
 import Dialog from "../ui/Dialog.jsx";
 import Field from "../ui/Field.jsx";
-import TabIcon from "../ui/TabIcon.jsx";
+import InstallCard from "../ui/InstallCard.jsx";
+import Restore from "../ui/Restore.jsx";
+import Top from "../ui/Top.jsx";
 import Setup from "./Setup.jsx";
-import {download, makeBackup, readBackup, restoreBackup} from "../backup.js";
+import {download, makeBackup} from "../backup.js";
+import {isIPhone} from "../install.js";
 import {targets} from "../logic/nutrition.js";
 import {nextCheckOn} from "../logic/tune.js";
 import {GOALS, showDay, showNumber} from "../format.js";
@@ -19,7 +22,6 @@ export default function Settings({state, today}) {
   const [codeError, setCodeError] = useState(null);
   const [said, setSaid] = useState(null);
   const [error, setError] = useState(null);
-  const [backup, setBackup] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,28 +47,6 @@ export default function Settings({state, today}) {
     setBusy(false);
   }
 
-  async function choose(event) {
-    const file = event.target.files[0];
-    event.target.value = "";
-    if (!file) return;
-    const read = await readBackup(file);
-    if (read.ok) setBackup(read);
-    else fail(read.error);
-  }
-
-  async function restore() {
-    setBusy(true);
-    try {
-      await restoreBackup(backup);
-      stopTimer();
-      say("Backup restored.");
-    } catch {
-      fail("The backup was not restored. Your workouts, weight and food have not changed.");
-    }
-    setBackup(null);
-    setBusy(false);
-  }
-
   function saveCode(event) {
     event.preventDefault();
     const text = code.trim();
@@ -87,11 +67,11 @@ export default function Settings({state, today}) {
 
   return (
     <>
-      <header className="top with-back"><a href="#/today" aria-label="Back to Today"><TabIcon name="back" /></a><h1>Settings</h1></header>
-      <p role="status">{said}</p>
+      <Top title="Settings" back={{href: "#/today", label: "Back to Today"}} />
+      <p className="said" role="status">{said}</p>
       {error && <p className="error" role="alert">{error}</p>}
 
-      <section>
+      <section className="card">
         <h2>Goal and plan</h2>
         <p>{GOALS[profile.goal]}, {profile.daysPerWeek} days a week, {showNumber(calories.kcal)} kcal a day.</p>
         <button type="button" onClick={() => setEditing(true)}>Change goal or plan</button>
@@ -100,7 +80,7 @@ export default function Settings({state, today}) {
         )}
       </section>
 
-      <section>
+      <section className="card">
         <h2>Weekly plan check</h2>
         <p>Every week the app reads your workouts and improves your plan: a set more where you are strong, a set less where it is too much, a new exercise where you are stuck. You can undo every change.</p>
         <label className="check switch"><input type="checkbox" role="switch" checked={state.tuning.on} onChange={event => { const on = event.target.checked; update(now => ({...now, tuning: {...now.tuning, on}})); }} /> Improve my plan every week</label>
@@ -108,28 +88,37 @@ export default function Settings({state, today}) {
       </section>
 
       {profile.age >= 18 && (
-        <section>
+        <section className="card">
           <h2>AI photo check</h2>
           <form className="inline" onSubmit={saveCode} noValidate>
             <Field label="Access code" value={code} error={codeError} autoCapitalize="none" spellCheck={false} onChange={event => setCode(event.target.value)} />
             <button>Save code</button>
           </form>
           {settings.consentOn && (
-            <p>You gave permission to send photos on {showDay(settings.consentOn)} . <button type="button" className="link" onClick={() => { update(now => ({...now, settings: {...now.settings, consentOn: null}})); say("Permission removed. We will ask before the next check."); }}>Remove permission</button></p>
+            <p>You gave permission to send photos on {showDay(settings.consentOn)}. <button type="button" className="link" onClick={() => { update(now => ({...now, settings: {...now.settings, consentOn: null}})); say("Permission removed. We will ask before the next check."); }}>Remove permission</button></p>
           )}
         </section>
       )}
 
-      <section>
+      {isIPhone() && (
+        <section className="card">
+          <h2>Sound</h2>
+          <p>The beeps of the timer follow the silent switch of your iPhone. Turn silent mode off to hear them.</p>
+        </section>
+      )}
+
+      <section className="card">
         <h2>Backup</h2>
-        <p>All your data is only on this phone. Take a backup before you change phones or clear your browser data. The file includes your photos.</p>
+        <p>All your data is only on this phone. Take a backup before you change phones or clear your browser data. The file includes your photos, but not your access code.</p>
         <div className="actions">
           <button type="button" className="primary" disabled={busy} onClick={save}>{busy ? "Creating" : "Create backup"}</button>
-          <label className="button">Restore backup<input type="file" accept="application/json,.json" className="hidden" onChange={choose} /></label>
+          <Restore onDone={() => say("Backup restored.")} />
         </div>
       </section>
 
-      <section>
+      <InstallCard always />
+
+      <section className="card">
         <h2>Delete data</h2>
         <div className="actions">
           {state.checkins.length > 0 && <button type="button" className="danger" onClick={() => setDialog("photos")}>Delete all photos</button>}
@@ -139,15 +128,6 @@ export default function Settings({state, today}) {
 
       <p className="hint">This app is for general fitness and does not replace a doctor. If you feel pain, dizziness or discomfort in your chest, stop at once and see a doctor.</p>
 
-      {backup && (
-        <Dialog title="Restore this backup?" onClose={() => setBackup(null)}>
-          <p>The backup has {backup.state.sessions.length} workouts, {backup.state.weights.length} weights and {backup.photos.length} photos. It will replace the data on this phone.</p>
-          <div className="actions">
-            <button type="button" className="primary" disabled={busy} onClick={restore}>Restore backup</button>
-            <button type="button" onClick={() => setBackup(null)}>No thanks</button>
-          </div>
-        </Dialog>
-      )}
       {dialog && (
         <Dialog title={dialog === "all" ? "Delete everything?" : "Delete all photos?"} onClose={() => setDialog(null)}>
           <p>{dialog === "all" ? "Your workouts, weight, food, photos and settings will all be deleted. Without a backup you cannot get them back." : `Photos and AI answers from ${state.checkins.length} ${state.checkins.length === 1 ? "check-in" : "check-ins"} will be deleted. Your workouts and weight will stay.`}</p>

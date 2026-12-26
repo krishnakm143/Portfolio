@@ -1,9 +1,9 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {exercise} from "../logic/exercises.js";
 import {WORKING} from "../format.js";
 import {moment, partsOf, timeline} from "../motion/clock.js";
 import {CHEER, moveOf, POSE, REST, viewOf} from "../motion/moves.js";
-import {loadPainter} from "../motion/painter.js";
+import {getPainter, subscribePainter} from "../motion/painter.js";
 import {tick} from "../timer.js";
 import {still} from "./morph.js";
 
@@ -27,15 +27,7 @@ function fit(canvas) {
 }
 
 // Undefined while the 3D figure loads, null when this phone cannot show it.
-export function usePainter() {
-  const [paint, setPaint] = useState();
-  useEffect(() => {
-    let live = true;
-    loadPainter().then(found => live && setPaint(() => found));
-    return () => { live = false; };
-  }, []);
-  return paint;
-}
+export const usePainter = () => useSyncExternalStore(subscribePainter, getPainter);
 
 // Drawn ahead of time by tools/stills.mjs.
 const Still = ({id, ...rest}) => <img src={`/moves/${id}.webp`} alt="" width="400" height="400" {...rest} />;
@@ -387,7 +379,7 @@ export function Resting() {
   return <canvas ref={canvas} data-ready={paint ? "" : undefined} aria-hidden="true" />;
 }
 
-const COLORS = ["#e03a2f", "#f7c331", "#3f7be0", "#2fae6b", "#f4f7fb"];
+const COLORS = ["#ff5a45", "#ffcf33", "#5aa9ff", "#3ddc84", "#ffffff"];
 
 // The end of a workout: a jump and falling plates.
 export function Cheer() {

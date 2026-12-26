@@ -9,7 +9,7 @@ export default defineConfig({
     checkinApi(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "icon-192.png"],
+      includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Next Rep",
         short_name: "Next Rep",
@@ -17,11 +17,12 @@ export default defineConfig({
         lang: "en",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#0c111a",
-        theme_color: "#0c111a",
+        background_color: "#000000",
+        theme_color: "#000000",
         icons: [
           {src: "icon-192.png", sizes: "192x192", type: "image/png"},
-          {src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable"}
+          {src: "icon-512.png", sizes: "512x512", type: "image/png"},
+          {src: "icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable"}
         ]
       },
       workbox: {

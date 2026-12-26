@@ -2,13 +2,17 @@ import {useEffect, useRef, useState} from "react";
 import Field, {Choice} from "../ui/Field.jsx";
 import {FormLoop, FormThumb} from "../ui/FormView.jsx";
 import GoalPath from "../ui/GoalPath.jsx";
+import InstallCard from "../ui/InstallCard.jsx";
+import Restore from "../ui/Restore.jsx";
 import {morph} from "../ui/morph.js";
+import Count from "../ui/Count.jsx";
+import {go} from "../route.js";
 import {checkProfile, num} from "../logic/validate.js";
 import {buildPlan, canBeLiftGoal} from "../logic/plan.js";
 import {exercise} from "../logic/exercises.js";
 import {targets} from "../logic/nutrition.js";
 import {eta, goalPath} from "../logic/goal.js";
-import {showLongDay, showNumber} from "../format.js";
+import {showLongDay} from "../format.js";
 import {update, EMPTY} from "../store.js";
 
 const START = {
@@ -68,13 +72,13 @@ function Summary({profile, plan, today, onStart, onBack}) {
   return (
     <div className="setup">
       <h1 ref={heading} tabIndex={-1}>Your plan is ready</h1>
-      <dl className="facts">
-        <div><dt>calories a day</dt><dd>{showNumber(kcal)}</dd></div>
-        <div><dt>protein a day</dt><dd>{protein} g</dd></div>
-        <div><dt>workouts a week</dt><dd>{profile.daysPerWeek}</dd></div>
+      <dl className="card facts">
+        <div data-tone="kcal"><dt>calories a day</dt><dd><Count value={kcal} /></dd></div>
+        <div data-tone="protein"><dt>protein a day</dt><dd><Count value={protein} /><small> g</small></dd></div>
+        <div data-tone="train"><dt>workouts a week</dt><dd><Count value={profile.daysPerWeek} /></dd></div>
       </dl>
       {guess.date && (
-        <div className="goal-line">
+        <div className="card goal-line">
           <p>You should reach your goal around <b>{showLongDay(guess.date)}</b></p>
           {path && <GoalPath {...path} />}
           <small>The date gets more accurate as you log.</small>
@@ -83,7 +87,7 @@ function Summary({profile, plan, today, onStart, onBack}) {
       {note && <p className="note">{note}</p>}
       <ol className="days">
         {plan.days.map((day, index) => (
-          <li key={index} style={{"--n": index}}>
+          <li key={index} className="card" style={{"--n": index}}>
             <h2>{day.name}</h2>
             <div className="thumbs">{day.items.map(item => <FormThumb key={item.exerciseId} id={item.exerciseId} />)}</div>
             <p>{day.items.map(item => exercise(item.exerciseId).name).join(", ")}</p>
@@ -142,7 +146,7 @@ export default function Setup({today, initial, onDone}) {
   function start() {
     const {profile, plan} = ready;
     const {kcal} = targets(profile, profile.startKg);
-    update(state => ({
+    go("today", () => update(state => ({
       ...state,
       profile,
       plan,
@@ -152,8 +156,7 @@ export default function Setup({today, initial, onDone}) {
       tuning: {...state.tuning, checkedOn: today, log: []},
       weights: [...state.weights.filter(item => item.date !== today), {date: today, kg: profile.startKg}],
       calories: {kcal, setOn: today, history: state.calories.history}
-    }));
-    location.hash = "#/today";
+    })), true);
     onDone?.();
   }
 
@@ -239,6 +242,12 @@ export default function Setup({today, initial, onDone}) {
           ? <button type="button" onClick={() => { moved.current = true; setErrors({}); morph(() => setStep(step - 1)); }}>Back</button>
           : onDone && <button type="button" onClick={onDone}>No thanks</button>}
       </div>
+      {step === 0 && !initial && (
+        <>
+          <div className="moved">Used Next Rep before? <Restore className="link" /></div>
+          <InstallCard fresh />
+        </>
+      )}
     </form>
   );
 }

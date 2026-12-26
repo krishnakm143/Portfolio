@@ -2,46 +2,34 @@ import {useCallback, useEffect, useState} from "react";
 import {update, useSaveFailed, useStore, useToday} from "./store.js";
 import {reviewCalories} from "./logic/nutrition.js";
 import {reviewPlan, tunePlan} from "./logic/tune.js";
+import {go, useRoute} from "./route.js";
 import {useTimerEnd} from "./timer.js";
 import {endHold} from "./workout.js";
 import Setup from "./screens/Setup.jsx";
 import Today from "./screens/Today.jsx";
+import Workout from "./screens/Workout.jsx";
 import Food from "./screens/Food.jsx";
 import Photos from "./screens/Photos.jsx";
 import Progress from "./screens/Progress.jsx";
 import Settings from "./screens/Settings.jsx";
-import RestTimer from "./ui/RestTimer.jsx";
-import {morph} from "./ui/morph.js";
-import TabIcon from "./ui/TabIcon.jsx";
+import Dock, {Go} from "./ui/Dock.jsx";
 
-const TABS = [
-  {path: "today", label: "Today", Screen: Today},
-  {path: "food", label: "Food", Screen: Food},
-  {path: "photo", label: "Photo", Screen: Photos},
-  {path: "progress", label: "Progress", Screen: Progress}
-];
-
-function useRoute() {
-  const read = () => location.hash.replace(/^#\/?/, "") || "today";
-  const [route, setRoute] = useState(read);
-  useEffect(() => {
-    const change = () => {
-      morph(() => {
-        setRoute(read());
-        window.scrollTo(0, 0);
-      });
-    };
-    window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
-  }, []);
-  return route;
-}
+const TABS = [{path: "today", label: "Today"}, {path: "food", label: "Food"}, {path: "photo", label: "Photo"}, {path: "progress", label: "Progress"}];
+const SCREENS = {today: Today, workout: Workout, food: Food, photo: Photos, progress: Progress, settings: Settings};
+// How long the cards of the first screen take to come in.
+const ARRIVAL = 1500;
 
 export default function App() {
   const state = useStore();
   const today = useToday();
-  const route = useRoute();
+  const path = useRoute();
   const saveFailed = useSaveFailed();
+  const [arriving, setArriving] = useState(true);
+
+  useEffect(() => {
+    const id = setTimeout(() => setArriving(false), ARRIVAL);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (!state.profile) return;
@@ -62,20 +50,16 @@ export default function App() {
 
   if (!state.profile) return <main><Setup today={today} /></main>;
 
-  const tab = TABS.find(item => item.path === route);
-  const Screen = tab?.Screen ?? (route === "settings" ? Settings : Today);
+  // Opening the app in the middle of a workout goes on with it.
+  const wanted = path || (state.active ? "workout" : "today");
+  const route = !SCREENS[wanted] || (wanted === "workout" && !state.active) ? "today" : wanted;
+  const Screen = SCREENS[route];
   return (
-    <div className="app" data-tab={tab?.path}>
+    <div className="app" data-screen={route} data-arriving={arriving || undefined}>
       {saveFailed && <p className="banner" role="alert">Your data is not being saved. Free up space on your phone, or take a backup in Settings.</p>}
       <main key={route} className="page"><Screen state={state} today={today} /></main>
-      <footer className="dock">
-        {!(state.active && Screen === Today) && <RestTimer />}
-        <nav aria-label="Main">
-          {TABS.map(({path, label}) => (
-            <a key={path} href={`#/${path}`} aria-current={path === (tab?.path ?? (Screen === Today ? "today" : "")) ? "page" : undefined}><TabIcon name={path} />{label}</a>
-          ))}
-        </nav>
-      </footer>
+      {route !== "workout" && <Dock tabs={TABS} current={route} />}
+      {state.active && route !== "workout" && route !== "today" && <Go label="Back to workout" running onClick={() => go("workout")} />}
     </div>
   );
 }

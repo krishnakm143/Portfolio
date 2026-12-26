@@ -1,16 +1,19 @@
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import Barbell, {platesText} from "../ui/Barbell.jsx";
 import Dialog from "../ui/Dialog.jsx";
 import Countdown from "../ui/Countdown.jsx";
+import CountIn, {countsIn} from "../ui/CountIn.jsx";
 import FormView, {FormThumb, Resting, usePainter} from "../ui/FormView.jsx";
 import HowTo from "../ui/HowTo.jsx";
 import {morph, still} from "../ui/morph.js";
+import TabIcon from "../ui/TabIcon.jsx";
 import {useAwake} from "../ui/useAwake.js";
 import Stepper from "../ui/Stepper.jsx";
 import {candidates, exercise, hasSides, inEachHand} from "../logic/exercises.js";
 import {planItem} from "../logic/plan.js";
 import {finishSession, prescribe} from "../logic/progress.js";
-import {showNumber, showTarget} from "../format.js";
+import {longClock, showNumber, showTarget} from "../format.js";
+import {go as leave} from "../route.js";
 import {addTime, readySound, ring, stopTimer, tick, useLeft, useTimer} from "../timer.js";
 import {update} from "../store.js";
 import {changeItem, changeSet, changeWeight, completeSet, endHold, startHold} from "../workout.js";
@@ -101,7 +104,7 @@ function Rest({active, timer, picked, next, onSkip}) {
         </div>
       )}
       {next && (
-        <div className="up-next">
+        <div className="card up-next">
           <FormThumb id={nextMove.id} />
           <p>Next<b>{nextMove.name}</b><small>Set {next.setIndex + 1} of {next.item.sets.length}, {showTarget(nextMove.kind, next.item.sets[next.setIndex])}</small></p>
         </div>
@@ -225,16 +228,25 @@ function Lift({state, item, itemIndex, next, onSkip, onSwap, children}) {
             {children}
           </div>
           {move.kind === "barbell" && waiting >= 0 && (
-            <div className="load"><Barbell kg={open.weight} /><p>{platesText(open.weight)}</p></div>
+            <div className="card load"><Barbell kg={open.weight} /><p>{platesText(open.weight)}</p></div>
           )}
-          <p className="why-line">{why}</p>
-          <p className="cue">{move.cue}</p>
+          <div className="card tips"><p className="why-line">{why}</p><p>{move.cue}</p></div>
           {!started && !count && !holding && <button type="button" className="link" onClick={onSwap}>Machine busy? Change exercise</button>}
         </>
       )}
       {guide && <HowTo id={item.exerciseId} onClose={() => setGuide(false)} />}
     </section>
   );
+}
+
+// The time since the start, renewed every second.
+function Elapsed({since}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <b className="elapsed">{longClock(Math.max(0, Math.floor((now - Date.parse(since)) / 1000)))}</b>;
 }
 
 export default function Workout({state}) {
@@ -245,6 +257,8 @@ export default function Workout({state}) {
   const before = useRef(timer);
   const [dialog, setDialog] = useState(null);
   const top = useRef(null);
+  const [counting, setCounting] = useState(countsIn);
+  const counted = useCallback(() => setCounting(false), []);
   const index = Math.min(current, active.items.length - 1);
   const item = active.items[index];
   const left = active.items.reduce((sum, other) => sum + other.sets.filter(set => !set.done).length, 0);
@@ -270,47 +284,43 @@ export default function Workout({state}) {
     top.current?.scrollIntoView?.({block: "start"});
   }, [index]);
 
-  function finish() {
-    morph(() => {
-      stopTimer();
-      update(now => finishSession(now, new Date().toISOString()));
-      window.scrollTo(0, 0);
-    });
-  }
-
-  function drop() {
-    morph(() => {
-      stopTimer();
-      update(now => ({...now, active: null}));
-      window.scrollTo(0, 0);
-    });
-  }
+  // The workout leaves no step back in the browser, because it is over.
+  const end = change => leave("today", () => {
+    stopTimer();
+    update(change);
+  }, true);
+  const finish = () => end(now => finishSession(now, new Date().toISOString()));
+  const drop = () => end(now => ({...now, active: null}));
 
   return (
     <div className="workout" ref={top}>
-      <div className="steps">
-        <p>{active.dayName}, exercise {index + 1} of {active.items.length}</p>
+      {counting && <CountIn onDone={counted} />}
+      <header className="workout-top">
+        <button type="button" className="round" aria-label="Back to Today, the workout keeps running" onClick={() => leave("today", null, true)}><TabIcon name="down" /></button>
+        <p><Elapsed since={active.startedAt} /><small>{active.dayName}, exercise {index + 1} of {active.items.length}</small></p>
+        <button type="button" className="end" aria-label="End workout" onClick={left === 0 ? finish : () => setDialog("finish")}>End</button>
         <div className="segments" aria-hidden="true">
           {active.items.map((other, at) => <i key={other.exerciseId} data-now={at === index || undefined}><i style={{transform: `scaleX(${other.sets.filter(set => set.done).length / other.sets.length})`}} /></i>)}
         </div>
-      </div>
+      </header>
       <Lift key={`${index}-${item.exerciseId}`} state={state} item={item} itemIndex={index} next={active.items[next]} onSkip={skip} onSwap={() => setDialog("swap")}>
         {isDone(item) && next >= 0 && <button type="button" className="primary" onClick={() => go(next)}>Next: {exercise(active.items[next].exerciseId).name}</button>}
         {left === 0 && <button type="button" className="primary" onClick={finish}>Finish workout</button>}
       </Lift>
-      <h2>Today's list</h2>
-      <ol className="moves pick">
-        {active.items.map((other, at) => (
-          <li key={other.exerciseId}>
-            <button type="button" aria-current={at === index ? "step" : undefined} onClick={() => { before.current = null; stopTimer(); go(at); }}>
-              <FormThumb id={other.exerciseId} />
-              <span>{exercise(other.exerciseId).name}</span>
-              <b>{other.sets.filter(set => set.done).length} / {other.sets.length}</b>
-            </button>
-          </li>
-        ))}
-      </ol>
-      {left > 0 && <div className="actions"><button type="button" onClick={() => setDialog("finish")}>End here</button></div>}
+      <section className="card">
+        <h2>Today's list</h2>
+        <ol className="moves pick">
+          {active.items.map((other, at) => (
+            <li key={other.exerciseId}>
+              <button type="button" aria-current={at === index ? "step" : undefined} onClick={() => { before.current = null; stopTimer(); go(at); }}>
+                <FormThumb id={other.exerciseId} />
+                <span>{exercise(other.exerciseId).name}</span>
+                <b>{other.sets.filter(set => set.done).length} / {other.sets.length}</b>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {dialog === "swap" && <Swap state={state} itemIndex={index} onClose={() => setDialog(null)} />}
       {dialog === "finish" && (

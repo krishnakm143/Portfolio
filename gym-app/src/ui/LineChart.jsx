@@ -18,7 +18,7 @@ function ticks(low, high) {
 }
 
 // `line` is what to read; `dots` are the raw entries behind it.
-export default function LineChart({title, line, dots = [], goal = null, unit}) {
+export default function LineChart({title, line, dots = [], goal = null, unit, tone = "train"}) {
   const [picked, setPicked] = useState(null);
   const start = line[0].date;
   const span = Math.max(1, daysBetween(start, line.at(-1).date));
@@ -50,7 +50,7 @@ export default function LineChart({title, line, dots = [], goal = null, unit}) {
   }
 
   return (
-    <figure className="chart">
+    <figure className="chart" data-tone={tone}>
       <p className="chart-read" aria-live="polite">
         <b>{showNumber((point ?? last).value)} {unit}</b> {showDay((point ?? last).date)}
       </p>
@@ -69,6 +69,7 @@ export default function LineChart({title, line, dots = [], goal = null, unit}) {
           </g>
         )}
         {dots.map(dot => <circle key={dot.date} className="dot" cx={x(dot.date)} cy={y(dot.value)} r="2.5" />)}
+        <polygon className="area" points={`${LEFT},${H - BOTTOM} ${line.map(item => `${x(item.date)},${y(item.value)}`).join(" ")} ${x(last.date)},${H - BOTTOM}`} />
         <polyline className="line" pathLength="1" points={line.map(item => `${x(item.date)},${y(item.value)}`).join(" ")} />
         <text x={LEFT} y={H - 8}>{showDay(start)}</text>
         {line.length > 1 && <text x={W - RIGHT} y={H - 8} textAnchor="end">{showDay(last.date)}</text>}

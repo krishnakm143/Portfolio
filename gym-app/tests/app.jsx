@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
-import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react";
+import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react";
 import {exercise} from "../src/logic/exercises.js";
 
 let App;
@@ -71,10 +71,13 @@ test("setup to a finished workout, with the next weight and a reload in between"
   expect(screen.getByRole("timer")).toBeTruthy();
 
   for (let index = 1; index < first.sets.length; index += 1) fireEvent.click(screen.getByRole("button", {name: new RegExp(`^Set ${index + 1},`)}));
-  click("End here");
+  click("End workout");
   click("Save and finish");
   expect(screen.getByRole("heading", {name: "Workout done"})).toBeTruthy();
-  expect(screen.getByText("sets").nextSibling.textContent).toBe(String(first.sets.length));
+  // The number counts up.
+  await waitFor(() => expect(screen.getByText("sets").nextSibling.textContent).toBe(String(first.sets.length)), {timeout: 3000});
+  expect(screen.getByRole("heading", {name: "2 new awards"})).toBeTruthy();
+  expect(location.hash).toBe("#/today");
   expect(screen.getByRole("heading", {name: "Muscles you trained"})).toBeTruthy();
   const {step, name} = exercise(first.exerciseId);
   expect(screen.getByText(name, {exact: false}).closest("li").textContent).toContain(String(first.target.weight + step));
@@ -250,4 +253,94 @@ test("a goal that turns out unsafe is explained straight away", async () => {
   // Either the goal weight or the goal itself is refused, with a reason on screen.
   expect(screen.getAllByText(/lower|light/).length).toBeGreaterThan(0);
   expect(document.querySelector("[aria-invalid]")).toBeTruthy();
+});
+
+test("a running workout can be left for another screen and found again", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  expect(location.hash).toBe("#/workout");
+  expect(screen.queryByRole("navigation")).toBeNull();
+  click(/^Back to Today/);
+  expect(screen.getByText(/^0 of \d+ sets done$/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", {name: "Food"}));
+  await screen.findByRole("heading", {name: "Food", level: 1});
+  click("Back to workout");
+  expect(screen.getByRole("heading", {level: 1, name: exercise(store.getState().active.items[0].exerciseId).name})).toBeTruthy();
+});
+
+test("the address of a workout that is over leads to Today", async () => {
+  await open();
+  setUp();
+  cleanup();
+  location.hash = "#/workout";
+  await open();
+  expect(screen.getByRole("heading", {level: 1, name: "Today"})).toBeTruthy();
+  expect(screen.getByRole("button", {name: "Start workout"})).toBeTruthy();
+});
+
+test("the back button of the phone goes back one screen", async () => {
+  await open();
+  setUp();
+  fireEvent.click(screen.getByRole("link", {name: "Food"}));
+  await screen.findByRole("heading", {name: "Food", level: 1});
+  act(() => history.back());
+  await screen.findByRole("heading", {name: "Today", level: 1});
+});
+
+test("a new phone can start from a backup", async () => {
+  await open();
+  setUp();
+  const {makeBackup} = await import("../src/backup.js");
+  const file = new File([await makeBackup("2026-12-26")], "backup.json", {type: "application/json"});
+  cleanup();
+  localStorage.clear();
+  await open();
+  expect(store.getState().profile).toBeNull();
+  fireEvent.change(screen.getByLabelText("Restore backup"), {target: {files: [file]}});
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", {name: "Restore backup"}));
+  await screen.findByRole("heading", {name: "Today", level: 1});
+  expect(store.getState().profile.startKg).toBe(72.5);
+});
+
+test("an iPhone gets the steps for the Home Screen before anything is typed in, and can put them away", async () => {
+  const [vendor, touch] = [vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc."), Object.getOwnPropertyDescriptor(navigator, "maxTouchPoints")];
+  Object.defineProperty(navigator, "maxTouchPoints", {value: 5, configurable: true});
+  try {
+    await open();
+    expect(screen.getByRole("heading", {name: "Put Next Rep on your Home Screen"})).toBeTruthy();
+    click("Not now");
+    expect(screen.queryByRole("heading", {name: "Put Next Rep on your Home Screen"})).toBeNull();
+  } finally {
+    vendor.mockRestore();
+    if (touch) Object.defineProperty(navigator, "maxTouchPoints", touch);
+    else delete navigator.maxTouchPoints;
+  }
+});
+
+test("a browser that can install the app gets a button", async () => {
+  await open();
+  setUp();
+  const question = Object.assign(new Event("beforeinstallprompt"), {prompt: vi.fn().mockResolvedValue({outcome: "accepted"})});
+  act(() => window.dispatchEvent(question));
+  click("Install app");
+  await waitFor(() => expect(screen.queryByRole("button", {name: "Install app"})).toBeNull());
+  expect(question.prompt).toHaveBeenCalledOnce();
+});
+
+test("past workouts and awards open from Progress", async () => {
+  await open();
+  setUp();
+  click("Start workout");
+  fireEvent.click(screen.getByRole("button", {name: /^Set 1,/}));
+  click("End workout");
+  click("Save and finish");
+  fireEvent.click(screen.getByRole("link", {name: "Progress"}));
+  await screen.findByRole("heading", {name: "Awards"});
+  click(/^1First workout/);
+  expect(within(screen.getByRole("dialog")).getByText("Finish your first workout.")).toBeTruthy();
+  click("Close");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(within(screen.getByRole("heading", {name: "Workouts"}).parentElement).getByRole("button", {name: /^Upper A1 set/}));
+  expect(within(screen.getByRole("dialog")).getByText("minute")).toBeTruthy();
 });

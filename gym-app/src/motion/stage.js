@@ -311,7 +311,7 @@ function marker(ctx, x, y, seconds) {
 
 // The names of the working muscles beside the body, each with a line that grows out of it. `body` are points a name should not cover.
 function name(ctx, width, height, {share, wide, body, top = 26, tools = 170, bottom = 24}, list) {
-  ctx.font = "650 16px 'Saira Variable', sans-serif";
+  ctx.font = "650 16px 'SN Pro Variable', sans-serif";
   ctx.textBaseline = "middle";
   const least = {left: top, right: top};
   const count = {left: 0, right: 0};

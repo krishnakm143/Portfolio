@@ -4,7 +4,7 @@ import {update} from "../store.js";
 // What the weekly check changed. The changes are already in the plan, so "Keep" only puts the card away.
 export default function TuneCard({entry}) {
   return (
-    <section className="tune" aria-labelledby="tune-title">
+    <section className="card tune" aria-labelledby="tune-title">
       <h2 id="tune-title">Your plan has changed this week</h2>
       <ul>
         {entry.changes.map(change => (
