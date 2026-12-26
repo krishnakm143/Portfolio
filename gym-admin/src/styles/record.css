@@ -1,0 +1,74 @@
+.under-title { display: flex; gap: 14px; margin-top: -6px; font-weight: 600; }
+
+.standing { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 12px calc(var(--gutter) * -1) 0; }
+.standing-part { display: grid; align-content: start; padding: 12px var(--gutter); background: var(--chalk); line-height: 1.2; }
+.standing-part b { font-size: 1.75rem; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+.standing-red { background: var(--red); color: #fff; }
+.standing-ending { background: var(--yellow); }
+.standing-ended { background: #cfd7de; }
+
+.record-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-block: 14px; }
+.record-actions .button { min-width: 0; min-height: 48px; padding-inline: 6px; }
+.record-actions:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+.leaving .button-quiet-danger { padding-inline: 0; text-align: start; }
+.page-record .contact-form { margin-inline: calc(var(--gutter) * -1); margin-bottom: 14px; border-block: 1px solid var(--line); }
+
+.next-call { padding-block: 4px; font-weight: 600; }
+.next-call[data-late] { color: var(--red-deep); }
+
+.facts { margin-top: 6px; }
+.facts > div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding-block: 5px; }
+.facts dt { color: var(--ink-soft); }
+.facts dd { white-space: pre-line; }
+
+.history { margin: 16px calc(var(--gutter) * -1) 0; padding-block: 14px 10px; background: var(--chalk); border-block: 1px solid var(--line); }
+.history h2 { padding: 0 var(--gutter) 4px; }
+.history .none, .history > .text-button { margin-inline: var(--gutter); }
+.history > .buttons { padding: 12px var(--gutter) 6px; }
+
+.visit-boxes { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 420px; margin: 10px var(--gutter) 8px; }
+.visit-boxes i { aspect-ratio: 1; border: 1px solid #aab5c0; }
+.visit-boxes i[data-came] { border-color: var(--green); background: var(--green); }
+
+.more-details { margin-top: 20px; border-block: 1px solid #b4bfc9; }
+.more-details summary { display: flex; gap: 5px; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; }
+.more-details summary::before { flex: none; width: 9px; height: 9px; margin-inline: 3px 7px; border: solid; border-width: 0 2px 2px 0; rotate: -45deg; content: ""; }
+.more-details[open] summary::before { rotate: 45deg; }
+.more-details > div { padding-block: 4px 20px; }
+
+.period { margin-top: 14px; font-size: 1.1875rem; }
+.period strong { font-weight: 800; }
+.period + .field { margin-top: 18px; }
+.bill { margin-top: 20px; padding-top: 8px; border-top: 2px solid var(--ink); }
+.bill > div { display: flex; justify-content: space-between; gap: 16px; padding-block: 3px; }
+.bill-left { margin-top: 4px; border-top: 1px solid #aab5c0; font-size: 1.3125rem; font-weight: 800; }
+
+.upi { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 14px; align-items: center; margin-block: 16px; }
+.qr { display: block; width: 100%; }
+.upi-amount { font-size: 2rem; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+.upi-id { margin-top: 6px; color: var(--ink-soft); }
+
+.places { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.places .hint { flex-basis: 100%; }
+.place { min-height: 44px; padding: 4px 12px; border: 1.5px dashed var(--edge); border-radius: var(--radius); background: none; }
+.place:hover { border-color: var(--ink); background: var(--chalk); }
+.preview { margin-top: 22px; }
+.page-messages .choices + div { margin-top: 20px; }
+.bubble { margin-block: 8px; padding: 12px 14px; border-radius: 2px 12px 12px 12px; background: var(--chalk); border: 1px solid var(--line); white-space: pre-line; }
+
+@media (max-width: 379px) {
+  .upi { grid-template-columns: 1fr; }
+  .qr { max-width: 220px; }
+}
+
+@media (min-width: 640px) {
+  .record-actions { display: flex; flex-wrap: wrap; }
+  .record-actions .button { padding-inline: 16px; }
+}
+
+@media (min-width: 900px) {
+  .standing, .history, .page-record .contact-form { margin-inline: 0; }
+  .standing-part, .history { --gutter: 16px; }
+  .history { border-inline: 1px solid var(--line); }
+  .page-record .contact-form { padding-inline: 16px; }
+}
