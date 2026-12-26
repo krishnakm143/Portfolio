@@ -1,0 +1,25 @@
+const day = new Intl.DateTimeFormat("en-IN", {day: "numeric", month: "short"});
+const longDay = new Intl.DateTimeFormat("en-IN", {day: "numeric", month: "long", year: "numeric"});
+const number = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 1});
+
+const local = key => new Date(`${key}T12:00:00`);
+
+export const showDay = key => day.format(local(key));
+export const showLongDay = key => longDay.format(local(key));
+export const showNumber = value => number.format(value);
+export const signed = value => `${value > 0 ? "+" : value < 0 ? "−" : ""}${showNumber(Math.abs(value))}`;
+
+export function clock(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export const GOALS = {fat_loss: "Fat loss", muscle: "Muscle", strength: "Strength"};
+export const MUSCLES = {chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", core: "Core", waist: "Waist"};
+export const POSES = {front: "Front", side: "Side", back: "Back"};
+export const UNITS = {kg: "kg", reps: "reps", sec: "sec"};
+
+export function showTarget(kind, {weight, reps}) {
+  if (kind === "timed") return `${reps} sec`;
+  if (weight === null) return `${reps} reps`;
+  return `${showNumber(weight)} kg × ${reps}`;
+}
