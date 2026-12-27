@@ -34,6 +34,10 @@ Make a code with `openssl rand -hex 6`. Give every member their own, because the
 
 Set a monthly spending limit in the Anthropic Console too. That is the last guard if a code leaks.
 
+## Put it online (Vercel)
+
+Import this repository as a new Vercel project and set **Root Directory** to `gym-app`. The rest comes from `vercel.json`. Everything works there except the AI photo check: its server part is written for Netlify Functions and Netlify Blobs, so on Vercel the app says that the check is not working and keeps the photos on the phone.
+
 ## The weekly plan check
 
 Once a week, after at least two workouts, the app reads the logged sets and changes the plan by itself (`src/logic/tune.js`). It makes at most three changes, says why, and every change can be undone on Today or in Progress. Members can turn it off in Settings.
