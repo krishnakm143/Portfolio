@@ -81,13 +81,13 @@ const calf = {
   work: ["calves"], say: ["Rise onto your toes", "Lower your heels"], trail: "ankleR",
   a: {...STAND, foot: [0, 8, 9], toe: 0, arm: HANG},
   b: {...STAND, hip: [4, 100], foot: [4, 18, 9], toe: -46, arm: HANG},
-  wrong: {b: {hip: [-12, 88], foot: [2, 13, 9], toe: -20, lean: 12}, close: [0.9, 0.75], spot: "kneeR", text: "You are bending your knees", fix: "Keep your legs straight and go all the way up"}
+  wrong: {b: {hip: [-12, 88], foot: [2, 13, 9], toe: -20, lean: 12}, spot: "kneeR", text: "You are bending your knees", fix: "Keep your legs straight and go all the way up"}
 };
 const deepCalf = {
   ...calf,
   a: {...STAND, hip: [1, 100], foot: [0, 18, 9], toe: 22},
   b: {...STAND, hip: [4, 113], foot: [4, 31, 9], toe: -42},
-  wrong: {a: {hip: [2, 104], foot: [1, 22, 9], toe: 0}, b: {hip: [2, 105.5], foot: [2, 23.5, 9], toe: -10}, close: [1.1, 0.8], spot: "ankleR", text: "Your heels barely move", fix: "Lower your heels fully, then rise all the way"}
+  wrong: {a: {hip: [2, 104], foot: [1, 22, 9], toe: 0}, b: {hip: [2, 105.5], foot: [2, 23.5, 9], toe: -10}, spot: "ankleR", text: "Your heels barely move", fix: "Lower your heels fully, then rise all the way"}
 };
 const bent = {
   hip: [-24, 81], lean: 64, foot: [0, 8, 11], head: -18
@@ -178,14 +178,14 @@ export const MOVES = {
   "glute-bridge": {
     work: ["glutes", "hams"], say: ["Lift your hips and squeeze", "Lower slowly"], trail: "pelvis", ...LYING,
     a: {...FLOOR, hand: [4, 6.5, 27]},
-    b: {...FLOOR, hip: [-8, 38], lean: -124, head: 34, hand: [4, 6.5, 27]},
+    b: {...FLOOR, hip: [-8, 38], lean: -122, head: 38, hand: [4, 6.5, 27]},
     wrong: {b: {hip: [-6, 27], lean: -110, head: 20, foot: [56, 8, 12]}, spot: "ankleR", text: "Your feet are too far away", fix: "Bring your heels closer to your hips"},
     props: () => mat(-82, 62)
   },
   "single-leg-glute-bridge": {
     work: ["glutes", "hams"], say: ["Lift your hips and squeeze", "Lower slowly"], trail: "pelvis", ...LYING,
     a: {...FLOOR, hand: [4, 6.5, 27], legL: [128, 0, 122, 0], toeL: 110},
-    b: {...FLOOR, hip: [-8, 38], lean: -124, head: 34, hand: [4, 6.5, 27], legL: [118, 0, 116, 0], toeL: 105},
+    b: {...FLOOR, hip: [-8, 38], lean: -122, head: 38, hand: [4, 6.5, 27], legL: [118, 0, 116, 0], toeL: 105},
     wrong: {b: {hip: [-3, 22], lean: -104, head: 14, legL: [98, 0, 92, 0]}, spot: "hips", text: "Your hips stay low", fix: "Push through your heel until your body is straight"},
     props: () => mat(-82, 62)
   },
@@ -319,7 +319,7 @@ export const MOVES = {
   },
   "pull-up": {
     work: ["back", "biceps"], say: ["Pull until your chin is over the bar", "Lower all the way"], trail: "chest",
-    a: {hip: [-7, 111], lean: 3, leg: [4, 3, -24, 2], toe: -50, hand: [0, 214, 31], elbow: [0.1, -0.4, 1]},
+    a: {hip: [-7, 111.7], lean: 3, leg: [4, 3, -24, 2], toe: -50, hand: [0, 214, 31], elbow: [0.1, -0.4, 1]},
     b: {hip: [-22.5, 154], lean: 4, leg: [8, 3, -30, 2], toe: -50, head: -6, hand: [0, 214, 31], elbow: [-0.4, -1, 0.5]},
     via: {hip: [-21, 132.5]},
     wrong: {b: {hip: [-14, 132], lean: -8, leg: [70, 3, -14, 2]}, spot: "kneeR", text: "You are kicking with your legs", fix: "Hang still, then pull with your back"},
@@ -351,8 +351,8 @@ export const MOVES = {
   "dumbbell-lunge": {...lunge, props: j => dumbbells(j, "x")},
   "bulgarian-split-squat": {
     ...lunge, via: undefined, say: ["Go straight down", "Push through your front foot"],
-    a: {hip: [-9, 84], lean: 6, foot: [4, 8, 10], footL: [-80, 53, -10], toeL: -160, kneeL: [0.7, -1, 0], arm: HANG},
-    b: {hip: [-31, 52], lean: 14, head: -8, foot: [4, 8, 10], footL: [-80, 53, -10], toeL: -160, kneeL: [0.5, -1, 0], arm: [4, 9, 6, 3]},
+    a: {hip: [-9, 84], lean: 6, foot: [4, 8, 10], footL: [-80, 54.6, -10], toeL: -160, kneeL: [0.7, -1, 0], arm: HANG},
+    b: {hip: [-31, 52], lean: 14, head: -8, foot: [4, 8, 10], footL: [-80, 54.6, -10], toeL: -160, kneeL: [0.5, -1, 0], arm: [4, 9, 6, 3]},
     wrong: {b: {hip: [-6, 48], lean: 34, bend: 20}, spot: "kneeR", text: "Your front foot is too close", fix: "Move it forward so your shin stays upright"},
     props: () => seatBox(-108, -70, 41)
   },
@@ -447,7 +447,7 @@ export const MOVES = {
     a: {...STAND, lean: 2, arm: [164, -4, 296, -22]},
     b: {...STAND, lean: 2, arm: [178, -4, 181, -16]},
     wrong: {a: {hip: [8, 89], lean: -14, bend: -22, arm: [150, 30, 290, -46]}, b: {hip: [8, 89], lean: -14, bend: -22, arm: [170, 26, 186, -44]}, spot: "elbowR", view: "front", text: "Your elbows open out", fix: "Keep your elbows close to your head"},
-    props: j => oneBell(j, [0, 1, 0], 5)
+    props: j => oneBell(j, [0, 1, 0], 3.5)
   },
   "triceps-kickback": {
     work: ["triceps"], say: ["Straighten your arms back", "Lower slowly"], trail: "handR",
@@ -469,8 +469,8 @@ export const MOVES = {
   },
   "chair-dip": {
     work: ["triceps", "shoulders"], down: true, say: ["Bend to 90 degrees, elbows back", "Push up"], trail: "chest",
-    a: {hip: [2, 56], foot: [54, 8, 11], toe: 22, knee: [0.4, 1, 0.1], hand: [-14, 50, 21], elbow: [-1, 0.1, 0.1]},
-    b: {hip: [4, 36.5], lean: 3, foot: [54, 8, 11], toe: 22, knee: [0.4, 1, 0.1], hand: [-14, 50, 21], elbow: [-1, 0.3, 0.1]},
+    a: {hip: [2, 56], foot: [54, 8.6, 11], toe: 22, knee: [0.4, 1, 0.1], hand: [-14, 50, 21], elbow: [-1, 0.1, 0.1]},
+    b: {hip: [4, 36.5], lean: 3, foot: [54, 8.6, 11], toe: 22, knee: [0.4, 1, 0.1], hand: [-14, 50, 21], elbow: [-1, 0.3, 0.1]},
     wrong: {b: {hip: [10, 20], lean: -2}, spot: "shoulderR", text: "You are going too low", fix: "Stop when your elbows are at 90 degrees"},
     props: () => [...seatBox(-54, -10, 45, 26), ...wall(-62, -7, 120)]
   },
@@ -499,7 +499,7 @@ export const MOVES = {
     work: ["abs"], say: ["Curl your chest down", "Come up slowly"], trail: "skull",
     a: {hip: [0, 52], lean: 8, leg: [4, 7, -88, 4], toe: -150, grip: [14, 15, 9], elbow: [0.4, -1, 0.4]},
     b: {hip: [-6, 51], lean: 54, bend: 64, head: 16, leg: [12, 7, -86, 4], toe: -150, grip: [14, 15, 9], elbow: [0.2, -1, 0.4]},
-    wrong: {b: {hip: [-24, 40], lean: 58, bend: 6, leg: [41, 7, -90, 4]}, spot: "hips", text: "You are sitting back", fix: "Keep your hips still and bend from your stomach"},
+    wrong: {b: {hip: [-24, 41.5], lean: 58, bend: 6, leg: [41, 7, -93, 4], toe: -165}, spot: "hips", text: "You are sitting back", fix: "Keep your hips still and bend from your stomach"},
     props: j => [...mat(-50, 40), ...cable(j, [62, 200])]
   },
   "hanging-knee-raise": {
@@ -603,7 +603,7 @@ const READY = {
   "machine-calf-raise": "Shoulders under the pads, toes on the step", "dumbbell-calf-raise": "Stand tall, a dumbbell in each hand", "calf-raise": "Toes on a step, hands on the wall",
   plank: "Elbows under your shoulders, legs straight", "cable-crunch": "Kneel down, hold the rope at your head", "hanging-knee-raise": "Hang with straight arms, legs still", "dead-bug": "Lie down, arms up, knees over your hips", crunch: "Lie down, knees bent, hands at your head", "side-plank": "Elbow under your shoulder, legs straight"
 };
-for (const [id, text] of Object.entries(READY)) MOVES[id].ready = text;
+for (const [id, text] of Object.entries(READY)) Object.assign(MOVES[id], {id, ready: text});
 
 // How the hands hold: see rig.js. Dumbbells beside the body are "grip side".
 const HOLDS = {
@@ -631,6 +631,20 @@ const SEEN = {
   "dumbbell-calf-raise": {side: [-38, 6]}, "calf-raise": {side: [-34, 8], front: [-66, 8]}, "wall-push-up": {side: [-22, 8], front: [-60, 10]}
 };
 for (const [id, views] of Object.entries(SEEN)) Object.assign(MOVES[id], views);
+// From the head of someone who lies on their back.
+for (const id of ["glute-bridge", "single-leg-glute-bridge", "dead-bug"]) MOVES[id].front = [-50, 24];
+// The close view of the main muscle, where the angle found by tools/angles.mjs is not the best one to look from.
+const MUSCLE = {
+  "glute-bridge": [16, 4], "single-leg-glute-bridge": [16, 4], "romanian-deadlift": [-42, 14], "dumbbell-romanian-deadlift": [-42, 14], "backpack-good-morning": [-42, 14], deadlift: [-48, 14],
+  "dumbbell-row": [-46, 36], "backpack-row": [-46, 36], "barbell-row": [-46, 36], "superman-pull": [58, 36], "lat-pulldown": [-20, 14], "pull-up": [-70, 10], "cable-row": [-62, 14], "towel-row": [-58, 12],
+  "triceps-kickback": [6, 40], "triceps-pushdown": [-58, 12], "diamond-push-up": [-34, 28], "knee-diamond-push-up": [-34, 28], "shoulder-press-machine": [54, 14], plank: [24, 3], "cable-crunch": [18, 4],
+  "hanging-knee-raise": [52, 10], "dead-bug": [30, 26], "sumo-squat": [54, 14], "goblet-squat": [58, 14], "dumbbell-lunge": [56, 12], "reverse-lunge": [56, 12], "step-up": [56, 12], "pec-deck": [62, 16], "barbell-curl": [60, 14], "towel-curl": [58, 10]
+};
+for (const [id, angle] of Object.entries(MUSCLE)) MOVES[id].muscle = angle;
+// In a hold the angle of a joint is the target.
+for (const [id, joint] of [["wall-sit", "knee"], ["plank", "hip"], ["side-plank", "hip"]]) MOVES[id].joint = joint;
+// The muscles before this number do the work, the others help.
+for (const move of Object.values(MOVES)) move.main = 1;
 
 export const moveOf = id => MOVES[id];
 export const viewOf = (move, name) => move[name] ?? (name === "front" ? [70, 8] : [28, 8]);

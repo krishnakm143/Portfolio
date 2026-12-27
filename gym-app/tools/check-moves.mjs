@@ -1,23 +1,19 @@
-// Looks at every exercise as a trainer would, with the real 3D body: node tools/check-moves.mjs [ids]
+// Looks at every exercise as a trainer would, with the real 3D body: node tools/check-moves.mjs [man|woman] [ids]
 // Prints what is wrong in the right form. The common mistakes are only checked for the floor.
 import {readFileSync} from "node:fs";
 import {Vector3} from "three";
-import {add, dot, length, solve, sub, unit} from "../src/motion/body.js";
+import {add, dot, length, SIZES, solve as solveFor, sub, unit} from "../src/motion/body.js";
 import {smooth} from "../src/motion/clock.js";
 import {poseAt, posesOf} from "../src/motion/frame.js";
 import {MOVES} from "../src/motion/moves.js";
+import {readBody} from "../src/motion/person.js";
 import {makeRig} from "../src/motion/rig.js";
 
-const file = readFileSync(new URL("../public/body.bin", import.meta.url));
-const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-const size = new Uint32Array(buffer, 0, 1)[0];
-const info = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
-let at = 4 + size;
-const take = (Type, count) => { const list = new Type(buffer, at, count); at += list.byteLength; return list; };
-const position = take(Int16Array, info.count * 4);
-take(Int8Array, info.count * 4); take(Uint16Array, info.count * 2);
-const skin = take(Uint8Array, info.count * 4);
-const weight = take(Uint8Array, info.count * 4);
+const names = process.argv.slice(2);
+const who = names[0] in SIZES ? names.shift() : "man";
+const file = readFileSync(new URL(`../public/${who}/body.bin`, import.meta.url));
+const {info, position, skin, weight, paint} = readBody(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+const solve = pose => solveFor(pose, SIZES[who]);
 const rig = makeRig(info);
 const RISE = 13;
 const spot = new Vector3(), sum = new Vector3();
@@ -28,6 +24,8 @@ function skinAt(joints, holds) {
   const list = info.bones.map(name => matrices[name]);
   const points = [];
   for (let i = 0; i < info.count; i += 3) {
+    // Hair is soft, so a knot may touch the floor.
+    if (paint[i * 12 + 11] === 153) continue;
     sum.set(0, 0, 0);
     let most = 0, main = 0;
     for (let k = 0; k < 4; k++) {
@@ -147,11 +145,11 @@ function look(id) {
   return found;
 }
 
-const ids = process.argv[2]?.split(",") ?? Object.keys(MOVES);
+const ids = names[0]?.split(",") ?? Object.keys(MOVES);
 let bad = 0;
 for (const id of ids) {
   const found = look(id);
   if (found.size) bad += 1;
   if (found.size) console.log(id.padEnd(30), [...found].map(([name, [value, t]]) => `${name} ${value.toFixed(1)} @${t.toFixed(2)}`).join(" | "));
 }
-console.log(`${ids.length - bad} of ${ids.length} fine`);
+console.log(`${who}: ${ids.length - bad} of ${ids.length} fine`);

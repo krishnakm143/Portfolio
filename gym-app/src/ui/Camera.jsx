@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from "react";
+import {FormThumb} from "./FormView.jsx";
 import {POSES} from "../format.js";
 import {prepareImage, usePhoto} from "../photos.js";
 
@@ -78,7 +79,7 @@ export default function Camera({pose, lastId, onPhoto, onSkip, onClose}) {
     <section className="camera">
       <h1>{POSES[pose]} photo</h1>
       <div className="camera-how">
-        <img className="form-thumb" src={`/moves/pose-${pose}.webp`} alt="" width="400" height="400" />
+        <FormThumb id={`pose-${pose}`} />
         <p className="cue">{HOW[pose]} Use the same place, light and kind of clothes every week.</p>
       </div>
       <div className="frame" data-shot={shot ? "" : undefined}>

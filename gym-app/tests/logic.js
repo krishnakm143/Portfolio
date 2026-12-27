@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it} from "vitest";
 import {nextCheckinIn, photoStats, pickComparisons} from "../src/logic/checkin.js";
 import {addDays, dayKey, daysBetween, isDayKey, weekStart} from "../src/logic/dates.js";
 import {EXERCISES, candidates, exercise, hasSides, inEachHand, platesPerSide} from "../src/logic/exercises.js";
+import {figureOf} from "../src/logic/figure.js";
 import {FOODS, searchFoods} from "../src/logic/foods.js";
 import {eta, goalPath, trend} from "../src/logic/goal.js";
 import {reviewCalories, targets} from "../src/logic/nutrition.js";
@@ -750,6 +751,18 @@ describe("checkBackup", () => {
   it("takes back what the app exported", () => {
     const json = backup();
     expect(checkBackup(json)).toEqual({ok: true, state: json.state, photos: json.photos});
+  });
+
+  it("takes back who shows the exercises, and refuses a figure that does not exist", () => {
+    expect(broken((json, state) => { state.settings.figure = "woman"; })).toMatchObject({ok: true, state: {settings: {figure: "woman"}}});
+    for (const figure of ["robot", "toString", 5, null]) expect(broken((json, state) => { state.settings.figure = figure; }).ok, String(figure)).toBe(false);
+  });
+
+  it("shows the exercises with the figure the person picked, or the one that fits their answer", () => {
+    const profile = sex => ({settings: {}, profile: {sex}});
+    expect([figureOf(profile("male")), figureOf(profile("female")), figureOf({settings: {}, profile: null})]).toEqual(["man", "woman", "man"]);
+    expect(figureOf({settings: {figure: "man"}, profile: {sex: "female"}})).toBe("man");
+    expect(figureOf({settings: {figure: "toString"}, profile: {sex: "female"}})).toBe("woman");
   });
 
   it("takes back a backup from before the weekly plan check", () => {

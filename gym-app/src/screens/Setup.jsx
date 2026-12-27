@@ -11,9 +11,10 @@ import {checkProfile, num} from "../logic/validate.js";
 import {buildPlan, canBeLiftGoal} from "../logic/plan.js";
 import {exercise} from "../logic/exercises.js";
 import {targets} from "../logic/nutrition.js";
+import {figureOf} from "../logic/figure.js";
 import {eta, goalPath} from "../logic/goal.js";
 import {showLongDay} from "../format.js";
-import {update, EMPTY} from "../store.js";
+import {getState, update, EMPTY} from "../store.js";
 
 const START = {
   goal: null, age: "", sex: null, heightCm: "", startKg: "", goalKg: "", activity: null, experience: null,
@@ -66,6 +67,7 @@ function Summary({profile, plan, today, onStart, onBack}) {
   const guess = eta(first, today);
   const path = goalPath(first);
   const heading = useRef(null);
+  const figure = figureOf({settings: getState().settings, profile});
   useEffect(() => {
     heading.current.focus();
   }, []);
@@ -89,7 +91,7 @@ function Summary({profile, plan, today, onStart, onBack}) {
         {plan.days.map((day, index) => (
           <li key={index} className="card" style={{"--n": index}}>
             <h2>{day.name}</h2>
-            <div className="thumbs">{day.items.map(item => <FormThumb key={item.exerciseId} id={item.exerciseId} />)}</div>
+            <div className="thumbs">{day.items.map(item => <FormThumb key={item.exerciseId} id={item.exerciseId} figure={figure} />)}</div>
             <p>{day.items.map(item => exercise(item.exerciseId).name).join(", ")}</p>
           </li>
         ))}
@@ -162,6 +164,7 @@ export default function Setup({today, initial, onDone}) {
 
   if (ready) return <Summary {...ready} today={today} onStart={start} onBack={() => { setReady(null); setStep(0); }} />;
 
+  const figure = figureOf({settings: getState().settings, profile: draft});
   const lifts = draft.goal === "strength" && step === 2 ? liftChoices(draft) : [];
   const lift = lifts.find(item => item.id === draft.liftGoal?.exerciseId);
 
@@ -175,7 +178,7 @@ export default function Setup({today, initial, onDone}) {
 
       {step === 0 && !initial && <FormLoop id="deadlift" />}
       {step === 0 && (
-        <Choice legend="Goal" value={draft.goal} error={errors.goal} onChange={goal => set({goal, liftGoal: null, goalKg: ""})} options={[
+        <Choice legend="Goal" figure={figure} value={draft.goal} error={errors.goal} onChange={goal => set({goal, liftGoal: null, goalKg: ""})} options={[
           {value: "fat_loss", label: "Fat loss", note: "Lose weight and keep your strength", image: "reverse-lunge"},
           {value: "muscle", label: "Muscle", note: "Gain size and weight", image: "dumbbell-curl"},
           {value: "strength", label: "Strength", note: "Lift heavier", image: "barbell-squat"}
@@ -210,7 +213,7 @@ export default function Setup({today, initial, onDone}) {
           ]} />
           <Choice legend="Days a week" value={draft.daysPerWeek} error={errors.daysPerWeek} columns={5} onChange={daysPerWeek => set({daysPerWeek})}
             options={[2, 3, 4, 5, 6].map(value => ({value, label: String(value)}))} />
-          <Choice legend="Equipment" value={draft.equipment} error={errors.equipment} onChange={equipment => set({equipment, liftGoal: null})} options={[
+          <Choice legend="Equipment" figure={figure} value={draft.equipment} error={errors.equipment} onChange={equipment => set({equipment, liftGoal: null})} options={[
             {value: "gym", label: "Full gym", note: "Barbells, machines, dumbbells", image: "cable-row"},
             {value: "dumbbells", label: "Dumbbells only", note: "Home or small gym", image: "dumbbell-shoulder-press"},
             {value: "none", label: "Nothing", note: "Just your body weight", image: "push-up"}

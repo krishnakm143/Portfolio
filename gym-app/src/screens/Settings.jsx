@@ -1,12 +1,13 @@
 import {useState} from "react";
 import Dialog from "../ui/Dialog.jsx";
-import Field from "../ui/Field.jsx";
+import Field, {Choice} from "../ui/Field.jsx";
 import InstallCard from "../ui/InstallCard.jsx";
 import Restore from "../ui/Restore.jsx";
 import Top from "../ui/Top.jsx";
 import Setup from "./Setup.jsx";
 import {download, makeBackup} from "../backup.js";
 import {isIPhone} from "../install.js";
+import {figureOf, FIGURES} from "../logic/figure.js";
 import {targets} from "../logic/nutrition.js";
 import {nextCheckOn} from "../logic/tune.js";
 import {GOALS, showDay, showNumber} from "../format.js";
@@ -85,6 +86,12 @@ export default function Settings({state, today}) {
         <p>Every week the app reads your workouts and improves your plan: a set more where you are strong, a set less where it is too much, a new exercise where you are stuck. You can undo every change.</p>
         <label className="check switch"><input type="checkbox" role="switch" checked={state.tuning.on} onChange={event => { const on = event.target.checked; update(now => ({...now, tuning: {...now.tuning, on}})); }} /> Improve my plan every week</label>
         {state.tuning.on && <p className="hint">Next check: {nextCheckOn(state) <= today ? "after your next workouts" : showDay(nextCheckOn(state))}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Form guide</h2>
+        <Choice legend="Who shows you the exercises" columns={2} value={figureOf(state)} onChange={figure => update(now => ({...now, settings: {...now.settings, figure}}))}
+          options={Object.entries(FIGURES).map(([value, label]) => ({value, label, image: "pose-front", figure: value}))} />
       </section>
 
       {profile.age >= 18 && (

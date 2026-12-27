@@ -52,10 +52,13 @@ These are fixed rules, not AI. Nothing leaves the phone.
 ## The 3D figure
 
 - `src/motion/moves.js` has the poses, the words and the common mistake of each exercise. `stage.js` draws them with three.js.
-- `public/body.bin` and `public/body.webp` are the body. `node tools/body.mjs <path to a MakeHuman checkout>` makes them (needs ffmpeg).
-- `public/moves/*.webp` are still pictures, for lists and for phones without 3D. Run `node tools/stills.mjs` after changing a pose (needs Playwright).
+- A man or a woman shows the exercises. The answer in the setup picks one, and the member can change it in Settings (`src/logic/figure.js`).
+- `director.js` moves the camera: the whole body first, then the working muscle, the other side and the joint, one for each rep. `marks.js` draws the joint angle, the path of the weight, the muscle names and the lines of a mistake. `life.js` makes the figure breathe, blink, sweat and shake.
+- `public/man/` and `public/woman/` are the bodies: `body.bin` is the shape, `relief.webp` the folds of the skin and `skin.webp` its colour. `node tools/body.mjs <path to a MakeHuman checkout> [man|woman]` makes them (needs ffmpeg).
+- `public/moves/man/` and `public/moves/woman/` are still pictures, for lists and for phones without 3D. Run `node tools/stills.mjs` after changing a pose or a body (needs Playwright).
+- `src/motion/shots.js` says from where the working muscle is seen best. `node tools/angles.mjs` measures it again (needs Playwright). `MUSCLE` in `moves.js` replaces some of them by hand.
 - The body is made from the base mesh and targets of [MakeHuman](https://github.com/makehumancommunity/makehuman), which are free to use (CC0).
-- `node tools/check-moves.mjs` checks all 72 for feet and hands that slip, joints that fold too far, a body that would fall over, and parts that go through the floor or the equipment. Run it after changing a pose.
+- `node tools/check-moves.mjs [man|woman]` checks all 72 for feet and hands that slip, joints that fold too far, a body that would fall over, and parts that go through the floor or the equipment. Run it after changing a pose.
 - The poses were made by hand and compared with the written guidance under Sources. No trainer has looked at them yet.
 - If a phone takes the graphics memory away, the still pictures stand in until it comes back (`src/motion/painter.js`).
 

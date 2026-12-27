@@ -1,5 +1,6 @@
 import {dayKey, isDayKey} from "./dates.js";
 import {EXERCISES, exercise, hasWeight, unitOf} from "./exercises.js";
+import {FIGURES} from "./figure.js";
 import {canBeLiftGoal} from "./plan.js";
 import {bmi} from "./weights.js";
 
@@ -157,7 +158,8 @@ const isCheckin = value => isObject(value) && isId(value.id) && isDayKey(value.d
   && value.poses?.length > 0 && isList(value.poses, 3, pose => isOneOf(pose, POSES)) && noRepeats(value.poses)
   && orNull(value.result, isResult) && orNull(value.resultError, text => isText(text, 1000)) && isBool(value.applied);
 
-const isSettings = value => isObject(value) && isText(value.accessCode, 200) && orNull(value.consentOn, isDayKey);
+const isSettings = value => isObject(value) && isText(value.accessCode, 200) && orNull(value.consentOn, isDayKey)
+  && (value.figure === undefined || Object.hasOwn(FIGURES, value.figure));
 
 const isTuneItem = item => isObject(item) && isWhole(item.day, 0, 6) && isOneOf(item.exerciseId, EXERCISE_IDS)
   && (item.sets === undefined || isWhole(item.sets, 1, 10));

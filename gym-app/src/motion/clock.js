@@ -18,8 +18,15 @@ export function timeline(move) {
   ];
 }
 
-// Where a rep is at a moment: how far (0 to 1), which phase, and how hard the muscles work.
-export function moment(phases, seconds) {
+// The hard part goes slower where the weight pulls most, and slower still with tired muscles.
+const HARDEST = 0.42;
+function push(t, tired) {
+  const slow = 0.36 + 0.34 * tired;
+  return smooth(t - slow * (Math.sin(2 * Math.PI * (t - HARDEST)) + Math.sin(2 * Math.PI * HARDEST)) / (2 * Math.PI));
+}
+
+// Where a rep is at a moment: how far (0 to 1), which phase, and how hard the muscles work. `tired` goes from 0 to 1.
+export function moment(phases, seconds, tired = 0) {
   const total = phases.reduce((sum, phase) => sum + phase.seconds, 0);
   let left = ((seconds % total) + total) % total;
   let index = 0;
@@ -29,10 +36,10 @@ export function moment(phases, seconds) {
   }
   const phase = phases[index];
   const part = left / phase.seconds;
-  const at = phase.from + (phase.to - phase.from) * smooth(part);
   const lifting = phase.breath === "Breathe out";
+  const at = phase.from + (phase.to - phase.from) * (lifting ? push(part, tired) : smooth(part));
   const effort = phases.length === 1 ? 0.75 + 0.25 * Math.sin(part * Math.PI * 2) : lifting ? (phase.from === phase.to ? 1 : 0.7 + 0.3 * Math.sin(part * Math.PI)) : 0.4;
-  return {at, phase, index, effort, total, part};
+  return {at, phase, index, effort, total, part, rep: Math.floor(seconds / total)};
 }
 
 // The parts of a rep a person can look at on their own: when each starts and how long it moves.

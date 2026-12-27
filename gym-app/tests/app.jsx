@@ -196,6 +196,22 @@ test("food is added, counted and taken off", async () => {
   expect(Object.values(store.getState().food)[0]).toHaveLength(1);
 });
 
+test("the person can choose who shows the exercises", async () => {
+  await open();
+  setUp();
+  const pictures = () => [...document.querySelectorAll("img")].map(image => image.getAttribute("src")).filter(src => src.startsWith("/moves/"));
+  expect(pictures().length).toBeGreaterThan(3);
+  expect(pictures().every(src => src.startsWith("/moves/man/"))).toBe(true);
+  act(() => { location.hash = "#/settings"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
+  const choice = within(screen.getByRole("group", {name: "Who shows you the exercises"}));
+  expect(choice.getByRole("radio", {name: "Male"}).checked).toBe(true);
+  fireEvent.click(choice.getByRole("radio", {name: "Female"}));
+  expect(store.getState().settings.figure).toBe("woman");
+  act(() => { location.hash = "#/today"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
+  expect(pictures().length).toBeGreaterThan(3);
+  expect(pictures().every(src => src.startsWith("/moves/woman/"))).toBe(true);
+});
+
 test("a wrong backup file changes nothing", async () => {
   await open();
   setUp();

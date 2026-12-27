@@ -1,5 +1,7 @@
 // A small 3D figure. x points forward, y up, z to the person's right. Lengths are about centimetres.
 export const SIZE = {thigh: 42, shin: 41, spine: 48, neck: 20, upperArm: 27, forearm: 30, shoulder: 19, hip: 10, foot: 16};
+// Both people are equally tall and hold the same things, only the shoulders differ.
+export const SIZES = {man: SIZE, woman: {...SIZE, shoulder: 16.6}};
 
 const RAD = Math.PI / 180;
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -32,14 +34,16 @@ function aim(swing, out, side) {
   return [Math.sin(s) * Math.cos(o), -Math.cos(s) * Math.cos(o), Math.sin(o) * side];
 }
 
-function arm(pose, side, shoulder, place) {
+function arm(pose, side, shoulder, place, size) {
   const left = side < 0;
   const angles = (left && pose.armL) || pose.arm;
   const pole = left ? pose.elbowL ?? mirror(pose.elbow ?? [-1, -0.3, 0.3]) : pose.elbow ?? [-1, -0.3, 0.3];
   if (angles && !(left && pose.handL)) {
-    const upper = aim(angles[0], angles[1], side);
+    // From narrower shoulders the arms open a little more, so the hands get to the same place.
+    const wider = (SIZE.shoulder - size.shoulder) / (SIZE.upperArm + SIZE.forearm) / RAD * Math.cos(angles[1] * RAD) ** 2;
+    const [upper, fore] = [aim(angles[0], angles[1] + wider, side), aim(angles[2], angles[3] + wider, side)];
     const elbow = add(shoulder, upper, SIZE.upperArm);
-    return {elbow, hand: add(elbow, aim(angles[2], angles[3], side), SIZE.forearm), pole: elbowWay(upper, aim(angles[2], angles[3], side), pole)};
+    return {elbow, hand: add(elbow, fore, SIZE.forearm), pole: elbowWay(upper, fore, pole)};
   }
   if (pose.hang) {
     // A straight arm that holds something at this distance ahead, this far out.
@@ -76,7 +80,7 @@ function leg(pose, side, hip) {
 }
 
 // Every joint of a pose. `lean` 0 stands, 90 lies face down, -90 lies on the back. `bend` rounds the spine, `tilt` lays the body on its side.
-export function solve(pose) {
+export function solve(pose, size = SIZE) {
   const {lean = 0, bend = 0, tilt = 0, head = 0} = pose;
   const [cos, sin] = [Math.cos(tilt * RAD), Math.sin(tilt * RAD)];
   const turn = ([x, y, z]) => [x, y * cos - z * sin, y * sin + z * cos];
@@ -91,9 +95,9 @@ export function solve(pose) {
   const place = ([ahead, above, wide], side) => add(add(add(chest, front(high), ahead), up(high), above), right, wide * side);
   const joints = {pelvis, waist, chest, skull, right, frontLow: front(low), front: front(high), up: up(high), nose: front(high + head), crown: up(high + head), miss: 0};
   for (const [key, side] of [["R", 1], ["L", -1]]) {
-    const shoulder = add(chest, right, SIZE.shoulder * side);
-    const hip = add(pelvis, right, SIZE.hip * side);
-    const {elbow, hand, pole, miss = 0} = arm(pose, side, shoulder, place);
+    const shoulder = add(chest, right, size.shoulder * side);
+    const hip = add(pelvis, right, size.hip * side);
+    const {elbow, hand, pole, miss = 0} = arm(pose, side, shoulder, place, size);
     const {knee, ankle, toe, front: shinFront, miss: short = 0} = leg(pose, side, hip);
     const turnOut = (pose.toeOut ?? 10) * RAD * side;
     const flat = Math.cos(toe * RAD);

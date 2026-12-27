@@ -17,7 +17,7 @@ export default function Field({label, hint, error, unit, ...input}) {
   );
 }
 
-export function Choice({legend, options, value, onChange, error, columns = 1}) {
+export function Choice({legend, options, value, onChange, error, columns = 1, figure}) {
   const name = useId();
   return (
     <fieldset className="choice" aria-describedby={error ? `${name}-error` : undefined}>
@@ -26,7 +26,7 @@ export function Choice({legend, options, value, onChange, error, columns = 1}) {
         {options.map(option => (
           <label key={String(option.value)} className={option.image && "with-thumb"}>
             <input type="radio" name={name} checked={value === option.value} aria-invalid={error ? true : undefined} onChange={() => onChange(option.value)} />
-            {option.image && <FormThumb id={option.image} />}
+            {option.image && <FormThumb id={option.image} figure={option.figure ?? figure} />}
             <span>
               <b>{option.label}</b>
               {option.note && <small>{option.note}</small>}
