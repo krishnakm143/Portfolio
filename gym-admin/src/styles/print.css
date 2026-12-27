@@ -1,0 +1,14 @@
+@media print {
+  @page { margin: 14mm; }
+  html, .dialog { background: #fff; color: #000; }
+  #root { display: none; }
+  .dialog { position: static; width: 100%; max-width: 90mm; max-height: none; margin: 0; overflow: visible; }
+  .dialog::backdrop, .dialog-head, .dialog-foot, .dialog .tip { display: none; }
+  .dialog-body { padding: 0; }
+  .receipt dt { color: #000; }
+}
+
+@media print {
+  body:not(:has(.receipt)) #root { display: block; }
+  body:not(:has(.receipt)) :is(.tabs, .tools, .buttons, .button, .notice-place) { display: none; }
+}
